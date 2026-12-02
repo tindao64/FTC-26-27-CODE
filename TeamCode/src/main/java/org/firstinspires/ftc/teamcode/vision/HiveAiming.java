@@ -69,7 +69,7 @@ public class HiveAiming {
 
 
     //return the target position of the robot in order to score
-    public Pose getShootingPose() throws Exception {
+    public Pose getShootingPose() {
         Pose GoalPose = Pose3DToPose(getGoalPose());
         //Center of arc
         Vector circlecenter = PoseToVector(GoalPose);

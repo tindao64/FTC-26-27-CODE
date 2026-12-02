@@ -1,11 +1,16 @@
 package org.firstinspires.ftc.teamcode;
 
+import androidx.annotation.NonNull;
+
+import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.Pose;
 import com.pedropathing.math.Vector;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
+import org.firstinspires.ftc.teamcode.vision.HiveAiming;
 
 public class Utilities {
     public static Pose3D add(Pose3D a, Pose3D b) {
@@ -54,4 +59,15 @@ public class Utilities {
         Position pos = pose.getPosition();
         return new Pose(pos.x, pos.y, pose.getOrientation().getYaw());
     }
+    @NonNull
+    public static Pose3D getRobotPose3D(Follower follower) {
+        Pose robotpose = follower.getPose();
+        return new Pose3D(new Position(DistanceUnit.INCH, robotpose.getX(), 0, robotpose.getY(), 0), new YawPitchRollAngles(AngleUnit.RADIANS, robotpose.getHeading(), 0, 0, 0));
+    }
+
+    public static Pose3D GetGoalPoseWithoutTracking(HiveAiming.GoalSide side)
+    {
+        return new Pose3D(new Position(DistanceUnit.INCH, 70.75f + (GameState.INSTANCE.teamColor == GameState.TeamColor.RED ? -24.73f : 24.73f), 70.75f + (side == HiveAiming.GoalSide.Audience ? -8.58f : 8.58f), 0, 0), new YawPitchRollAngles(AngleUnit.DEGREES, side == HiveAiming.GoalSide.Team ? 0f : 180f, 30f, 0f, 0));
+    }
+
 }

@@ -9,5 +9,5 @@ public enum GameState {
         BLUE
     }
 
-    public static TeamColor teamColor;
+    public TeamColor teamColor;
 }

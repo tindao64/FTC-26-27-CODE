@@ -101,6 +101,11 @@ class Team27964Hardware extends Hardware {
         return 1f;
     }
 
+    @Override
+    public float getLaunchArcLength() {
+        return 0.3926f; /*22.5 degrees because 22.5*2 = 45 for estimate*/ //TODO tweak for good shooting
+    }
+
 
     private VisionPortal.Builder createVisionPortalBuilder(HardwareMap hardwareMap) {
         return new VisionPortal.Builder()

@@ -1,8 +1,5 @@
 package org.firstinspires.ftc.teamcode;
 
-import androidx.annotation.NonNull;
-
-import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.Pose;
 import com.pedropathing.math.Vector;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -10,7 +7,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
-import org.firstinspires.ftc.teamcode.vision.HiveAiming;
+import org.firstinspires.ftc.vision.apriltag.AprilTagPoseFtc;
 
 public class Utilities {
     public static Pose3D add(Pose3D a, Pose3D b) {
@@ -47,27 +44,32 @@ public class Utilities {
         return new Pose(a.getX() + b.getX(), a.getY() + b.getY(), a.getHeading() + b.getHeading());
     }
 
-    public static Vector PoseToVector(Pose p) {
+    public static Vector poseToVector(Pose p) {
         return new Vector(p.getX(), p.getY());
     }
 
-    public static Pose VectorToPose(Vector v) {
+    public static Pose vectorToPose(Vector v) {
         return new Pose(v.getXComponent(), v.getYComponent());
     }
 
-    public static Pose Pose3DToPose(Pose3D pose) {
+    public static Pose pose3DToPose(Pose3D pose) {
         Position pos = pose.getPosition();
         return new Pose(pos.x, pos.y, pose.getOrientation().getYaw());
     }
-    @NonNull
-    public static Pose3D getRobotPose3D(Follower follower) {
-        Pose robotpose = follower.getPose();
-        return new Pose3D(new Position(DistanceUnit.INCH, robotpose.getX(), 0, robotpose.getY(), 0), new YawPitchRollAngles(AngleUnit.RADIANS, robotpose.getHeading(), 0, 0, 0));
+    public static Pose3D poseToPose3D(Pose p)
+    {
+        return new Pose3D(new Position(DistanceUnit.INCH, p.getX(), 0, p.getY(), 0), new YawPitchRollAngles(AngleUnit.RADIANS, p.getHeading(), 0, 0, 0));
+    }
+    public static Pose3D aprilTagPoseFtcToPose3D(AprilTagPoseFtc ftcpose)
+    {
+        return new Pose3D(new Position(DistanceUnit.INCH, ftcpose.x, ftcpose.y, ftcpose.z,0),new YawPitchRollAngles(AngleUnit.DEGREES, ftcpose.yaw, ftcpose.pitch, ftcpose.roll, 0));
     }
 
-    public static Pose3D GetGoalPoseWithoutTracking(HiveAiming.GoalSide side)
-    {
-        return new Pose3D(new Position(DistanceUnit.INCH, 70.75f + (GameState.INSTANCE.teamColor == GameState.TeamColor.RED ? -24.73f : 24.73f), 70.75f + (side == HiveAiming.GoalSide.Audience ? -8.58f : 8.58f), 0, 0), new YawPitchRollAngles(AngleUnit.DEGREES, side == HiveAiming.GoalSide.Team ? 0f : 180f, 30f, 0f, 0));
-    }
+
+    public static Pose3D audiencePos = new Pose3D(new Position(DistanceUnit.INCH, 70.75f + (GameState.INSTANCE.teamColor == GameState.TeamColor.RED ? -24.73f : 24.73f), 70.75f - 8.58f, 0, 0), new YawPitchRollAngles(AngleUnit.DEGREES, 180f, 30f, 0f, 0));
+    public static Pose3D teamPos = new Pose3D(new Position(DistanceUnit.INCH, 70.75f + (GameState.INSTANCE.teamColor == GameState.TeamColor.RED ? -24.73f : 24.73f), 70.75f + 8.58f, 0, 0), new YawPitchRollAngles(AngleUnit.DEGREES, 0f, 30f, 0f, 0));
+
+
+
 
 }

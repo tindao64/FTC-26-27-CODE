@@ -27,4 +27,6 @@ public abstract class Hardware {
 
     //Meters from the launcher to the goal in order to score
     public abstract float getLaunchRadius();
+    public abstract float getLaunchArcLength(); // radians either direction from the goal
+
 }

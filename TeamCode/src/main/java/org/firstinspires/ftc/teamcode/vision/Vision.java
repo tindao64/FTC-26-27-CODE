@@ -34,6 +34,8 @@ public class Vision {
     // Finds poses of april tags within frame
     public final AprilTagProcessor aprilTagProcessor;
 
+    public final BallDetectionProcessor ballDetectionProcessor;
+
     /**
      * Normalizes pixel-based coordinates to a 0.0-1.0 based coordinate system.
      *
@@ -59,10 +61,12 @@ public class Vision {
      * Not very important unless you're adding another processor.
      *********************************************/
     private final Size cameraSize;
-    public Vision(VisionPortal visionPortal, ColorBlobLocatorProcessor colorBlobProcessor,AprilTagProcessor aprilTagProcessor, Size cameraSize) {
+    public Vision(VisionPortal visionPortal, ColorBlobLocatorProcessor colorBlobProcessor,AprilTagProcessor aprilTagProcessor, BallDetectionProcessor ballDetectionProcessor, Size cameraSize) {
         this.visionPortal = visionPortal;
         this.colorBlobProcessor = colorBlobProcessor;
         this.aprilTagProcessor = aprilTagProcessor;
+        this.ballDetectionProcessor = ballDetectionProcessor;
+
         this.cameraSize = cameraSize;
     }
 }

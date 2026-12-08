@@ -5,6 +5,7 @@ import com.pedropathing.control.PIDFCoefficients;
 import com.pedropathing.control.PIDFController;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ftc.localization.Encoder;
+import com.pedropathing.geometry.Pose;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
@@ -98,5 +99,9 @@ public class Team32514Hardware extends Hardware{
     @Override
     public Pose3D getCameraMountingPose() {
         return null;
+    }
+    @Override
+    public Pose getLaunchMountingPose() {
+        return new Pose(); // TODO add real mounting pose
     }
 }

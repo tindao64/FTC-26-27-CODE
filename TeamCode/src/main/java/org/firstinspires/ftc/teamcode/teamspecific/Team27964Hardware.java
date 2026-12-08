@@ -10,6 +10,7 @@ import com.pedropathing.ftc.FollowerBuilder;
 import com.pedropathing.ftc.drivetrains.MecanumConstants;
 import com.pedropathing.ftc.localization.Encoder;
 import com.pedropathing.ftc.localization.constants.TwoWheelConstants;
+import com.pedropathing.geometry.Pose;
 import com.pedropathing.paths.PathConstraints;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -87,6 +88,11 @@ class Team27964Hardware extends Hardware {
                 new Position(DistanceUnit.CM,0,0,0,0),
                 new YawPitchRollAngles(AngleUnit.DEGREES,0,0,0,0)
         );
+    }
+
+    @Override
+    public Pose getLaunchMountingPose() {
+        return new Pose(); // TODO add real mounting pose
     }
 
     private VisionPortal.Builder createVisionPortalBuilder(HardwareMap hardwareMap) {

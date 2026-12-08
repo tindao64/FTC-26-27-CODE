@@ -4,6 +4,7 @@ package org.firstinspires.ftc.teamcode.teamspecific;
 import static org.firstinspires.ftc.teamcode.Utilities.sub;
 
 import com.pedropathing.follower.Follower;
+import com.pedropathing.geometry.Pose;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
@@ -18,8 +19,14 @@ public abstract class Hardware {
 
     //Offset of robot -> camera
     public abstract Pose3D getCameraMountingPose();
+
+    public abstract Pose getLaunchMountingPose();
+
     //Normalize a pose relative to the camera's position
     public Pose3D normalizeCameraPose(Pose3D p) {
         return sub(p,getCameraMountingPose());
     }
+
+    //Position that the robot will be in if the launcher has this pose
+    public Pose normalizeLaunchPose(Pose p) { return sub(p,getLaunchMountingPose()); }
 }

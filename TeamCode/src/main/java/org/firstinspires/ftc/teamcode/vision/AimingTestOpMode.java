@@ -15,10 +15,12 @@ public class AimingTestOpMode extends FollowerLinearOpMode {
     HiveAiming aimer;
     String flywheelName = "FlywheelMot";
     DcMotor flyWheel;
+    boolean useFlywheel = true;
 
     @Override
     public void runOpMode() throws InterruptedException {
-        flyWheel = hardwareMap.get(DcMotor.class, flywheelName);
+        if (useFlywheel)
+            flyWheel = hardwareMap.get(DcMotor.class, flywheelName);
         initFollowerOpMode();
 
         follower.setStartingPose(new Pose(36, 60, Math.toRadians(90))); //Placeholder starting pose
@@ -53,20 +55,21 @@ public class AimingTestOpMode extends FollowerLinearOpMode {
         }
         telemetry.addLine("Aimed Successfully!");
         telemetry.update();
+        if (useFlywheel) {
+            //Aimed successfully
+            flyWheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            flyWheel.setPower(1f); // FIRRRREEEEE MAX SPEED
 
-        //Aimed successfully
-        flyWheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        flyWheel.setPower(1f); // FIRRRREEEEE MAX SPEED
+            telemetry.addLine("Firing..");
+            telemetry.update();
 
-        telemetry.addLine("Firing..");
-        telemetry.update();
+            wait(1500);
 
-        wait(1500);
-
-        flyWheel.setPower(0f);
-
+            flyWheel.setPower(0f);
+        }
         telemetry.addLine("Done!");
         telemetry.update();
+
     }
 
 }

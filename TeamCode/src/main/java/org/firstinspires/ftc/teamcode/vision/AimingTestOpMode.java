@@ -15,10 +15,11 @@ public class AimingTestOpMode extends FollowerLinearOpMode {
     HiveAiming aimer;
     String flywheelName = "FlywheelMot";
     DcMotor flyWheel;
-    boolean useFlywheel = true;
+    boolean useFlywheel = false;
 
     @Override
     public void runOpMode() throws InterruptedException {
+        waitForStart();
         if (useFlywheel)
             flyWheel = hardwareMap.get(DcMotor.class, flywheelName);
         initFollowerOpMode();
@@ -29,10 +30,10 @@ public class AimingTestOpMode extends FollowerLinearOpMode {
 
         Pose shootPose = aimer.getShootingPose();
         Pose robotPose = follower.getPose();
-
+        telemetry.addLine(String.valueOf(shootPose));
+        telemetry.addLine(String.valueOf(robotPose));
         telemetry.addLine("Initialized");
-        telemetry.update();
-        while(shootPose.distanceFrom(robotPose) < 0.5f) //Less than half an inch away
+        while(shootPose.distanceFrom(robotPose) > 0.1f) //Less than half an inch away
         {
             telemetry.addLine("Target Pose: " + shootPose.getAsVector() + ", Robot Pose: " + robotPose.getAsVector());
             telemetry.update();
@@ -41,11 +42,11 @@ public class AimingTestOpMode extends FollowerLinearOpMode {
                     .addPath(new BezierLine(robotPose,shootPose))
                     .build();
             follower.followPath(chain);
-            waitForStart();
             //Wait until arrived
             while(follower.isBusy())
             {
-                wait(50);
+                updateFollower();
+                sleep(50);
             }
             telemetry.addLine("Arrived!");
             telemetry.update();
@@ -63,7 +64,7 @@ public class AimingTestOpMode extends FollowerLinearOpMode {
             telemetry.addLine("Firing..");
             telemetry.update();
 
-            wait(1500);
+            sleep(1500);
 
             flyWheel.setPower(0f);
         }

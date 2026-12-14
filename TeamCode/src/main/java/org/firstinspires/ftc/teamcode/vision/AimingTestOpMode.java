@@ -33,7 +33,7 @@ public class AimingTestOpMode extends FollowerLinearOpMode {
         telemetry.addLine(String.valueOf(shootPose));
         telemetry.addLine(String.valueOf(robotPose));
         telemetry.addLine("Initialized");
-        while(shootPose.distanceFrom(robotPose) > 0.1f) //Less than half an inch away
+        while(!shootPose.roughlyEquals(robotPose,0.5f)) //Less than half an inch away
         {
             telemetry.addLine("Target Pose: " + shootPose.getAsVector() + ", Robot Pose: " + robotPose.getAsVector());
             telemetry.update();

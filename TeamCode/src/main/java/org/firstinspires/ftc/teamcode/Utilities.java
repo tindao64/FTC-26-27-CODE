@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.pedropathing.geometry.Pose;
+
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
@@ -31,5 +33,14 @@ public class Utilities {
     public static YawPitchRollAngles sub(YawPitchRollAngles a, YawPitchRollAngles b)
     {
         return new YawPitchRollAngles(AngleUnit.DEGREES,a.getYaw(AngleUnit.DEGREES) - b.getYaw(AngleUnit.DEGREES),a.getPitch(AngleUnit.DEGREES) - b.getPitch(AngleUnit.DEGREES),a.getRoll(AngleUnit.DEGREES) - b.getRoll(AngleUnit.DEGREES),Math.max(a.getAcquisitionTime(),b.getAcquisitionTime()));
+    }
+
+    public static Pose sub(Pose a, Pose b)
+    {
+        return new Pose(a.getX() - b.getX(),a.getY() - b.getY(),a.getHeading() - b.getHeading(), a.getCoordinateSystem());
+    }
+    public static Pose add(Pose a, Pose b)
+    {
+        return new Pose(a.getX() + b.getX(),a.getY() + b.getY(),a.getHeading() + b.getHeading(), a.getCoordinateSystem());
     }
 }

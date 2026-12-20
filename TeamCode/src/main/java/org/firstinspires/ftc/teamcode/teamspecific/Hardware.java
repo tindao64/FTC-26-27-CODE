@@ -4,63 +4,47 @@ package org.firstinspires.ftc.teamcode.teamspecific;
 import static org.firstinspires.ftc.teamcode.Utilities.sub;
 
 import android.graphics.Color;
-import android.util.Size;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.Pose;
-import com.qualcomm.robotcore.hardware.HardwareMap;
-
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.teamcode.vision.Vision;
-import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
 import org.firstinspires.ftc.vision.opencv.ColorRange;
 import org.firstinspires.ftc.vision.opencv.ColorSpace;
 import org.opencv.core.Scalar;
 
 public abstract class Hardware {
+    public abstract Follower getFollower();
+    public abstract Vision getVision();
+
+    // Camera pose relative to robot
+    public abstract Pose3D getCameraPose();
+
+    // The returned heading indicates the direction of ball shooting
+    // relative to robot
+    public abstract Pose getLauncherPose();
 
 
-    public Hardware(HardwareMap map)
-    {
-    follower = createFollower(map);
-    vision = createVision(map);
-    }
+    // call this thing in a loop!
+    //TODO pull in bulk reading and follower.update out of the (very clunky) FollowerLinearOpMode
+    // and put it in here
+    public abstract void update();
 
-    public Follower follower;
-    public Vision vision;
-
-    // Creates a follower for this robot
-    public abstract Follower createFollower(HardwareMap hardwareMap);
-
-    public static final Size CAMERA_SIZE = new Size(320, 240);
-    // Returns a fully tuned Vision containing all needed processors
-    public Vision createVision(HardwareMap hardwareMap) {
-        ColorBlobLocatorProcessor colorBlobProcessor = createBlobProcessor();
-        VisionPortal visionPortal = createVisionPortalBuilder(hardwareMap)
-                .addProcessors(colorBlobProcessor)
-                .build();
-
-        return new Vision(visionPortal, colorBlobProcessor, CAMERA_SIZE);
-    }
-    private VisionPortal.Builder createVisionPortalBuilder(HardwareMap hardwareMap) {
-        return new VisionPortal.Builder()
-                .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
-                .setCameraResolution(CAMERA_SIZE)
-                .setStreamFormat(VisionPortal.StreamFormat.MJPEG);
-    }
-
-    //Offset of robot -> camera
-    public abstract Pose3D getCameraMountingPose();
-
-    public abstract Pose getLaunchMountingPose();
-
-    //Normalize a pose relative to the camera's position
+    // converts a camera-relative pose to a robot-relative pose
     public Pose3D normalizeCameraPose(Pose3D p) {
-        return sub(p,getCameraMountingPose());
+        return sub(p, getCameraPose());
     }
-    private ColorBlobLocatorProcessor createBlobProcessor() {
+
+    // Converts a launcher-relative pose to a robot-relative pose
+    public Pose normalizeLaunchPose(Pose p) { return sub(p, getLauncherPose()); }
+
+
+
+
+    // Note i put this here since both teams have the same ball detection camera.
+    // should probably move somewhere better
+    protected ColorBlobLocatorProcessor createBlobProcessor() {
         ColorBlobLocatorProcessor colorBlobProcessor = new ColorBlobLocatorProcessor.Builder()
                 .setTargetColorRange(
                         new ColorRange(
@@ -90,9 +74,4 @@ public abstract class Hardware {
 
         return colorBlobProcessor;
     }
-
-
-
-        //Position that the robot will be in if the launcher has this pose
-    public Pose normalizeLaunchPose(Pose p) { return sub(p,getLaunchMountingPose()); }
 }

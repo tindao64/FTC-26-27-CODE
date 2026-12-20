@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.teamspecific;
 
 
-import android.graphics.Color;
 import android.util.Size;
+import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.control.PIDFCoefficients;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.FollowerConstants;
@@ -24,28 +24,34 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 import org.firstinspires.ftc.teamcode.vision.Vision;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
-import org.firstinspires.ftc.vision.opencv.ColorRange;
-import org.firstinspires.ftc.vision.opencv.ColorSpace;
-import org.opencv.core.Scalar;
 
+@Configurable
 class Team27964Hardware extends Hardware {
     static {
         HardwareManager.INSTANCE.registerHardware("Team 27964 Bot", Team27964Hardware::new);
     }
-    public Team27964Hardware(HardwareMap map) {
-        super(map);
+
+    private final Follower follower;
+    private final Vision vision;
+
+
+
+    public Team27964Hardware(HardwareMap hardwareMap) {
+        follower = createFollower(hardwareMap);
+        vision = createVision(hardwareMap);
     }
 
-    public FollowerConstants followerConstants = new FollowerConstants()
+    // make these public static so we can configure them in Panels
+    public static FollowerConstants followerConstants = new FollowerConstants()
             .mass(9.5)
             .headingPIDFCoefficients(new PIDFCoefficients(1.3, 0.01, 0.1, 0.03))
             .forwardZeroPowerAcceleration(-35.8469744119)
             .lateralZeroPowerAcceleration(-36.2191936259)
             .translationalPIDFCoefficients(new PIDFCoefficients(0.1, 0.0001, 0.01, 0.01));
 
-    public PathConstraints pathConstraints = new PathConstraints(0.99, 200, 0.75, 1);
+    public static PathConstraints pathConstraints = new PathConstraints(0.99, 200, 0.75, 1);
 
-    public MecanumConstants driveConstants = new MecanumConstants()
+    public static MecanumConstants driveConstants = new MecanumConstants()
             .maxPower(1.0)
             .rightFrontMotorName("motorFR")
             .rightRearMotorName("motorBR")
@@ -56,7 +62,7 @@ class Team27964Hardware extends Hardware {
             .xVelocity(30.557338823259926)
             .yVelocity(25.005798396918625);
 
-    public TwoWheelConstants localizerConstants = new TwoWheelConstants()
+    public static TwoWheelConstants localizerConstants = new TwoWheelConstants()
             .forwardEncoder_HardwareMapName("motorBL")
             .strafeEncoder_HardwareMapName("motorFL")
             .IMU_HardwareMapName("imu")
@@ -73,10 +79,11 @@ class Team27964Hardware extends Hardware {
             .forwardTicksToInches(0.00112711963)
             .strafeTicksToInches(0.00112711963);
 
+    public static Size CAMERA_SIZE = new Size(320, 240);
 
 
-    @Override
-    public Follower createFollower(HardwareMap hardwareMap) {
+
+    private Follower createFollower(HardwareMap hardwareMap) {
         return new FollowerBuilder(followerConstants, hardwareMap)
                 .pathConstraints(pathConstraints)
                 .mecanumDrivetrain(driveConstants)
@@ -84,10 +91,35 @@ class Team27964Hardware extends Hardware {
                 .build();
     }
 
+    private Vision createVision(HardwareMap hardwareMap) {
+        ColorBlobLocatorProcessor colorBlobLocatorProcessor = createBlobProcessor();
+
+        VisionPortal portal = new VisionPortal.Builder()
+                .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
+                .setCameraResolution(CAMERA_SIZE)
+                .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
+                .addProcessors(colorBlobLocatorProcessor)
+                .build();
+
+
+        return new Vision(portal, colorBlobLocatorProcessor, CAMERA_SIZE);
+    }
+
+
+    @Override
+    public Follower getFollower() {
+        return follower;
+    }
+
+    @Override
+    public Vision getVision() {
+        return vision;
+    }
+
 
     // TODO Add real offset values for team 27964
     @Override
-    public Pose3D getCameraMountingPose(){
+    public Pose3D getCameraPose(){
         return new Pose3D(
                 new Position(DistanceUnit.CM,0,0,0,0),
                 new YawPitchRollAngles(AngleUnit.DEGREES,0,0,0,0)
@@ -95,13 +127,12 @@ class Team27964Hardware extends Hardware {
     }
 
     @Override
-    public Pose getLaunchMountingPose() {
+    public Pose getLauncherPose() {
         return new Pose(); // TODO add real mounting pose
     }
 
-
-
-
-
-
+    @Override
+    public void update() {
+        // TODO: update follower, update bulk reading
+    }
 }

@@ -6,22 +6,15 @@ import com.pedropathing.control.PIDFController;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ftc.localization.Encoder;
 import com.pedropathing.geometry.Pose;
-import android.graphics.Color;
 import android.util.Size;
 
-import com.pedropathing.control.PIDFCoefficients;
-import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.FollowerConstants;
 import com.pedropathing.ftc.FollowerBuilder;
 import com.pedropathing.ftc.drivetrains.MecanumConstants;
-import com.pedropathing.ftc.localization.Encoder;
 import com.pedropathing.ftc.localization.constants.TwoWheelConstants;
 import com.pedropathing.paths.PathConstraints;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.Servo;
-
+import com.qualcomm.robotcore.hardware.*;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -31,86 +24,98 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 import org.firstinspires.ftc.teamcode.vision.Vision;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
-import org.firstinspires.ftc.vision.opencv.ColorRange;
-import org.firstinspires.ftc.vision.opencv.ColorSpace;
-import org.opencv.core.Scalar;
 
 public class Team32514Hardware extends Hardware {
     static {
         HardwareManager.INSTANCE.registerHardware("Team 32514 Bot", Team32514Hardware::new);
     }
 
-    public Team32514Hardware(HardwareMap map) {
-        super(map);
-        createTurretPidController();
-        turretServo = map.get(Servo.class,turretServoName);
-    }
+    private final Follower follower;
+    private final Vision vision;
+
     private PIDFController turretPidController = null;
-    private Servo turretServo = null;
+    private ServoImplEx turretServo = null;
+
+    public Team32514Hardware(HardwareMap hardwareMap) {
+        createTurretPidController();
+
+        turretServo = hardwareMap.get(ServoImplEx.class, turretServoName);
+        // we need the full range of the turret servo
+        turretServo.setPwmRange(new PwmControl.PwmRange(500, 2500));
+
+        follower = createFollower(hardwareMap);
+        vision = createVision(hardwareMap);
+    }
 
 
 
     private void createTurretPidController()
     {
-        turretPidController = new PIDFController(
-                PIDFCoefficientSupplier.piecewise(
-                        new PIDFCoefficientSupplier.PIDFPiecewiseNode(
-                                new PIDFCoefficients(
-                                        1.3, //Taken from 27964 follower contructor TODO: tweak values
-                                        0.01,
-                                        0.1,
-                                        0.03
-                                )
-                        )
-                ));
+        turretPidController = new PIDFController(PIDFCoefficientSupplier.piecewise(new PIDFCoefficientSupplier.PIDFPiecewiseNode(turretPIDFCoefficients)));
     }
+
+
     private static final String turretServoName = "turretServo";
 
-    public double targetTurretHeading = 0f; //Field Relative, Radians, can be updated to change turret heading, don't need a method
+    private double targetTurretHeading = 0f; //Field Relative, Radians
 
-    private void setTurretHeading(double heading/*Robot Relative, Radians*/)
-    {
-        turretPidController.setTargetPosition(heading);
-    }
-    public double getCurrentTurretHeading() // Radians, Field Relative
-    {
-        turretPidController.updatePosition(turretServo.getPosition());
-        return turretServo.getPosition() + follower.getHeading();
+    public void setTargetTurretHeading(double target) {
+        targetTurretHeading = target;
     }
 
-    //Should be called in some kind of main loop, takes in encoder readings, robot heading, target turret heading, runs PIDF + sets servo
-    public void updateTurretHeading(Follower follower,HardwareMap map) //Shouldn't there be a variable somewhere to hold a reference to follower? I'm just gonna make it an arg for now
+    // in robot-relative radians, with zero radians meaning forward, and positive = counterclockwise
+    private double readTurretAngle() {
+        // [0, 1)
+        double servoPos = turretServo.getPosition();
+
+        // shift to center
+        servoPos = (servoPos - 0.5) * 2;
+
+        // to radians
+        servoPos *= Math.PI;
+
+        // 60:90 physical gearing
+        servoPos *= 60.0/90.0;
+
+        servoPos *= (turretMaxRange / 2*Math.PI);
+
+        return servoPos;
+    }
+
+
+    @Override
+    public void update()
     {
-        turretPidController.updatePosition(turretServo.getPosition());
-        setTurretHeading(targetTurretHeading - follower.getHeading());
+        turretPidController.updatePosition(readTurretAngle());
+        turretPidController.setTargetPosition(targetTurretHeading - follower.getHeading());
+
         double pos = turretPidController.run();
         turretServo.setPosition(pos / (Math.PI * 2));
+
+        // TODO follower, bulk reading
     }
-    // TODO Add actual constants to replace placeholders (I copy pasted values from Team27964Hardware.java)
-    public FollowerConstants followerConstants = new FollowerConstants()
-            .mass(9.5)
-            .headingPIDFCoefficients(new PIDFCoefficients(1.3, 0.01, 0.1, 0.03))
-            .forwardZeroPowerAcceleration(-35.8469744119)
-            .lateralZeroPowerAcceleration(-36.2191936259)
-            .translationalPIDFCoefficients(new PIDFCoefficients(0.1, 0.0001, 0.01, 0.01));
+
+
 
     // TODO Add actual constants to replace placeholders (I copy pasted values from Team27964Hardware.java)
-    public PathConstraints pathConstraints = new PathConstraints(0.99, 200, 0.75, 1);
+    public static FollowerConstants followerConstants = new FollowerConstants()
+            .mass(9.5);
 
     // TODO Add actual constants to replace placeholders (I copy pasted values from Team27964Hardware.java)
-    public MecanumConstants driveConstants = new MecanumConstants()
+    public static PathConstraints pathConstraints = new PathConstraints(0.99, 200, 1.0, 1);
+
+    // TODO Add actual constants to replace placeholders (I copy pasted values from Team27964Hardware.java)
+    public static MecanumConstants driveConstants = new MecanumConstants()
             .maxPower(1.0)
             .rightFrontMotorName("motorFR")
             .rightRearMotorName("motorBR")
             .leftFrontMotorName("motorFL")
             .leftRearMotorName("motorBL")
             .leftFrontMotorDirection(DcMotorSimple.Direction.REVERSE)
-            .leftRearMotorDirection(DcMotorSimple.Direction.REVERSE)
-            .xVelocity(30.557338823259926)
-            .yVelocity(25.005798396918625);
+            .leftRearMotorDirection(DcMotorSimple.Direction.REVERSE);
 
     // TODO Add actual constants to replace placeholders (I copy pasted values from Team27964Hardware.java)
-    public TwoWheelConstants localizerConstants = new TwoWheelConstants()
+    public static TwoWheelConstants localizerConstants = new TwoWheelConstants()
             .forwardEncoder_HardwareMapName("motorBL")
             .strafeEncoder_HardwareMapName("motorFL")
             .IMU_HardwareMapName("imu")
@@ -122,14 +127,16 @@ public class Team32514Hardware extends Hardware {
             )
             .forwardEncoderDirection(Encoder.FORWARD)
             .strafeEncoderDirection(Encoder.FORWARD)
-            .forwardPodY(2.713749533404666)
-            .strafePodX(-11.011891248590807)
+            .forwardPodY(0)
+            .strafePodX(0)
             .forwardTicksToInches(0.00112711963)
             .strafeTicksToInches(0.00112711963);
 
-    // constructors in this class were taken from Team27964, just for a start
-    @Override
-    public Follower createFollower(HardwareMap hardwareMap) {
+    public static PIDFCoefficients turretPIDFCoefficients = new PIDFCoefficients(0, 0, 0, 0);
+    public static double turretMaxRange = Math.toRadians(300);
+    public static Size CAMERA_SIZE = new Size(320, 240);
+
+    private Follower createFollower(HardwareMap hardwareMap) {
         return new FollowerBuilder(followerConstants, hardwareMap)
                 .pathConstraints(pathConstraints)
                 .mecanumDrivetrain(driveConstants)
@@ -137,20 +144,43 @@ public class Team32514Hardware extends Hardware {
                 .build();
     }
 
+    // pull this out since 32514 will eventually have a limelight
+    private Vision createVision(HardwareMap hardwareMap) {
+        ColorBlobLocatorProcessor colorBlobLocatorProcessor = createBlobProcessor();
+
+        VisionPortal portal = new VisionPortal.Builder()
+                .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
+                .setCameraResolution(CAMERA_SIZE)
+                .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
+                .addProcessors(colorBlobLocatorProcessor)
+                .build();
+
+
+        return new Vision(portal, colorBlobLocatorProcessor, CAMERA_SIZE);
+    }
+
+    @Override
+    public Follower getFollower() {
+        return follower;
+    }
+
+    @Override
+    public Vision getVision() {
+        return vision;
+    }
+
     // TODO Add real offset values for team 32514 as well
     @Override
-    public Pose3D getCameraMountingPose() {
+    public Pose3D getCameraPose() {
+        // TODO compute from turret angle
         return new Pose3D(
                 new Position(DistanceUnit.CM,0,0,0,0),
                 new YawPitchRollAngles(AngleUnit.DEGREES,0,0,0,0)
         );
     }
 
-
-
-
     @Override
-    public Pose getLaunchMountingPose() {
+    public Pose getLauncherPose() {
         return new Pose(); // TODO add real mounting pose
     }
 }

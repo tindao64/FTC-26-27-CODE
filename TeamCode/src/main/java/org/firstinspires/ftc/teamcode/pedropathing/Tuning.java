@@ -30,6 +30,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import org.firstinspires.ftc.teamcode.teamspecific.Hardware;
 import org.firstinspires.ftc.teamcode.teamspecific.HardwareManager;
 
 import java.util.ArrayList;
@@ -44,6 +45,8 @@ import java.util.List;
 @Configurable
 public class Tuning extends SelectableOpMode {
     public static Follower follower;
+
+    public Hardware hardware;
 
     @IgnoreConfigurable
     static PoseHistory poseHistory;
@@ -91,12 +94,15 @@ public class Tuning extends SelectableOpMode {
 
     @Override
     public void onSelect() {
-        if (follower == null) {
-            follower = HardwareManager.INSTANCE.getHardware().createFollower(hardwareMap);
+        boolean isFirstRun = (hardware == null);
+
+        hardware = HardwareManager.INSTANCE.createHardware(hardwareMap);
+        follower = hardware.getFollower();
+
+        if (isFirstRun) {
             PanelsConfigurables.INSTANCE.refreshClass(this);
-        } else {
-            follower = HardwareManager.INSTANCE.getHardware().createFollower(hardwareMap);
         }
+
 
         Drawing.init();
 

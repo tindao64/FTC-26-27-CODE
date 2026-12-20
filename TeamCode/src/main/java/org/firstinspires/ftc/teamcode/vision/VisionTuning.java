@@ -5,6 +5,7 @@ import com.bylazar.telemetry.JoinedTelemetry;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import org.firstinspires.ftc.teamcode.teamspecific.Hardware;
 import org.firstinspires.ftc.teamcode.teamspecific.HardwareManager;
 import org.firstinspires.ftc.vision.opencv.Circle;
 import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
@@ -19,8 +20,10 @@ public class VisionTuning extends LinearOpMode {
         // Set up combined telemetry, to also show on panels
         telemetry = new JoinedTelemetry(PanelsTelemetry.INSTANCE.getFtcTelemetry(), telemetry);
 
+        Hardware hardware = HardwareManager.INSTANCE.createHardware(hardwareMap);
+
         // This is the Vision that contains all the computer vision things
-        Vision vision = HardwareManager.INSTANCE.getHardware().createVision(hardwareMap);
+        Vision vision = hardware.getVision();
 
         // Set up the Panels camera feed
         PanelsCameraStream.INSTANCE.startStream(vision.visionPortal, 5);

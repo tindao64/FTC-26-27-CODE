@@ -32,6 +32,9 @@ class Team27964Hardware extends Hardware {
     static {
         HardwareManager.INSTANCE.registerHardware("Team 27964 Bot", Team27964Hardware::new);
     }
+    public Team27964Hardware(HardwareMap map) {
+        super(map);
+    }
 
     public FollowerConstants followerConstants = new FollowerConstants()
             .mass(9.5)
@@ -70,6 +73,8 @@ class Team27964Hardware extends Hardware {
             .forwardTicksToInches(0.00112711963)
             .strafeTicksToInches(0.00112711963);
 
+
+
     @Override
     public Follower createFollower(HardwareMap hardwareMap) {
         return new FollowerBuilder(followerConstants, hardwareMap)
@@ -79,7 +84,6 @@ class Team27964Hardware extends Hardware {
                 .build();
     }
 
-    public static final Size CAMERA_SIZE = new Size(320, 240);
 
     // TODO Add real offset values for team 27964
     @Override
@@ -95,51 +99,9 @@ class Team27964Hardware extends Hardware {
         return new Pose(); // TODO add real mounting pose
     }
 
-    private VisionPortal.Builder createVisionPortalBuilder(HardwareMap hardwareMap) {
-        return new VisionPortal.Builder()
-                .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
-                .setCameraResolution(CAMERA_SIZE)
-                .setStreamFormat(VisionPortal.StreamFormat.MJPEG);
-    }
 
-    private ColorBlobLocatorProcessor createBlobProcessor() {
-        ColorBlobLocatorProcessor colorBlobProcessor = new ColorBlobLocatorProcessor.Builder()
-                .setTargetColorRange(
-                        new ColorRange(
-                                ColorSpace.HSV,
-                                new Scalar(25, 100, 100),   // HSV Low
-                                new Scalar(35, 255, 255)    // HSV High
-                        )
-                )
-                .setContourMode(ColorBlobLocatorProcessor.ContourMode.EXTERNAL_ONLY)
-                .setDrawContours(true)
-                .setBoxFitColor(0)
-                .setCircleFitColor(Color.rgb(0, 255, 0))
-                .setBlurSize(5)
-                .setDilateSize(15)
-                .setErodeSize(15)
-                .setMorphOperationType(ColorBlobLocatorProcessor.MorphOperationType.CLOSING)
-                .build();
 
-        // TODO!!: Lazy application of blob filters only on request. Benchmark?
 
-        // Removes small or enormous blobs
-        colorBlobProcessor.addFilter(new ColorBlobLocatorProcessor.BlobFilter(
-                ColorBlobLocatorProcessor.BlobCriteria.BY_CONTOUR_AREA,
-                50,
-                20000
-        ));
 
-        return colorBlobProcessor;
-    }
 
-    @Override
-    public Vision createVision(HardwareMap hardwareMap) {
-        ColorBlobLocatorProcessor colorBlobProcessor = createBlobProcessor();
-        VisionPortal visionPortal = createVisionPortalBuilder(hardwareMap)
-                .addProcessors(colorBlobProcessor)
-                .build();
-
-        return new Vision(visionPortal, colorBlobProcessor, CAMERA_SIZE);
-    }
 }

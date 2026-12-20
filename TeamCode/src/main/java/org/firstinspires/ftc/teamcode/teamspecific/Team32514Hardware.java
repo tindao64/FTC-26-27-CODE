@@ -39,8 +39,17 @@ public class Team32514Hardware extends Hardware {
     static {
         HardwareManager.INSTANCE.registerHardware("Team 32514 Bot", Team32514Hardware::new);
     }
+
+    public Team32514Hardware(HardwareMap map) {
+        super(map);
+        createTurretPidController();
+        turretServo = map.get(Servo.class,turretServoName);
+    }
     private PIDFController turretPidController = null;
     private Servo turretServo = null;
+
+
+
     private void createTurretPidController()
     {
         turretPidController = new PIDFController(
@@ -55,44 +64,27 @@ public class Team32514Hardware extends Hardware {
                         )
                 ));
     }
-    private final String turretServoName = "turretServo";
-    public PIDFController getTurretPidController()
-    {
-        if(turretPidController != null) createTurretPidController();
-        return turretPidController;
-    }
-    public Servo getTurretServo(HardwareMap map)
-    {
-        if(turretServo == null)
-            turretServo = map.get(Servo.class,turretServoName);
-        return turretServo;
-    }
+    private static final String turretServoName = "turretServo";
 
     public double targetTurretHeading = 0f; //Field Relative, Radians, can be updated to change turret heading, don't need a method
 
     private void setTurretHeading(double heading/*Robot Relative, Radians*/)
     {
-        PIDFController controller = getTurretPidController();
-        controller.setTargetPosition(heading);
+        turretPidController.setTargetPosition(heading);
     }
-    public double getCurrentTurretHeading(Follower follower, HardwareMap map) // Radians, Field Relative
+    public double getCurrentTurretHeading() // Radians, Field Relative
     {
-        PIDFController controller = getTurretPidController();
-        Servo servo = getTurretServo(map);
-        controller.updatePosition(servo.getPosition());
-        return servo.getPosition() + follower.getHeading();
+        turretPidController.updatePosition(turretServo.getPosition());
+        return turretServo.getPosition() + follower.getHeading();
     }
 
     //Should be called in some kind of main loop, takes in encoder readings, robot heading, target turret heading, runs PIDF + sets servo
     public void updateTurretHeading(Follower follower,HardwareMap map) //Shouldn't there be a variable somewhere to hold a reference to follower? I'm just gonna make it an arg for now
     {
-        PIDFController controller = getTurretPidController();
-        controller.updatePosition(turretServo.getPosition());
+        turretPidController.updatePosition(turretServo.getPosition());
         setTurretHeading(targetTurretHeading - follower.getHeading());
-        Servo servo = getTurretServo(map);
-
-        double pos = controller.run();
-        servo.setPosition(pos / (Math.PI * 2));
+        double pos = turretPidController.run();
+        turretServo.setPosition(pos / (Math.PI * 2));
     }
     // TODO Add actual constants to replace placeholders (I copy pasted values from Team27964Hardware.java)
     public FollowerConstants followerConstants = new FollowerConstants()
@@ -145,10 +137,6 @@ public class Team32514Hardware extends Hardware {
                 .build();
     }
 
-    // TODO: Values are possibly inaccurate, just ripped straight out from Team27964Hardware.
-    public static final Size CAMERA_SIZE = new Size(320, 240);
-
-
     // TODO Add real offset values for team 32514 as well
     @Override
     public Pose3D getCameraMountingPose() {
@@ -158,55 +146,9 @@ public class Team32514Hardware extends Hardware {
         );
     }
 
-    private VisionPortal.Builder createVisionPortalBuilder(HardwareMap hardwareMap) {
-        return new VisionPortal.Builder()
-                .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
-                .setCameraResolution(CAMERA_SIZE)
-                .setStreamFormat(VisionPortal.StreamFormat.MJPEG);
-    }
 
-    // TODO: The values could possibly be inaccurate for this team (Currently same as Team27964Hardware)
-    private ColorBlobLocatorProcessor createBlobProcessor() {
-        ColorBlobLocatorProcessor colorBlobProcessor = new ColorBlobLocatorProcessor.Builder()
-                .setTargetColorRange(
-                        new ColorRange(
-                                ColorSpace.HSV,
-                                new Scalar(25, 100, 100),   // HSV Low
-                                new Scalar(35, 255, 255)    // HSV High
-                        )
-                )
-                .setContourMode(ColorBlobLocatorProcessor.ContourMode.EXTERNAL_ONLY)
-                .setDrawContours(true)
-                .setBoxFitColor(0)
-                .setCircleFitColor(Color.rgb(0, 255, 0))
-                .setBlurSize(5)
-                .setDilateSize(15)
-                .setErodeSize(15)
-                .setMorphOperationType(ColorBlobLocatorProcessor.MorphOperationType.CLOSING)
-                .build();
 
-        // TODO!!: Lazy application of blob filters only on request. Benchmark?
 
-        // Removes small or enormous blobs
-        colorBlobProcessor.addFilter(new ColorBlobLocatorProcessor.BlobFilter(
-                ColorBlobLocatorProcessor.BlobCriteria.BY_CONTOUR_AREA,
-                50,
-                20000
-        ));
-
-        return colorBlobProcessor;
-    }
-
-    // Again, copy pasted from Team27964Hardware
-    @Override
-    public Vision createVision(HardwareMap hardwareMap) {
-        ColorBlobLocatorProcessor colorBlobProcessor = createBlobProcessor();
-        VisionPortal visionPortal = createVisionPortalBuilder(hardwareMap)
-                .addProcessors(colorBlobProcessor)
-                .build();
-
-        return new Vision(visionPortal, colorBlobProcessor, CAMERA_SIZE);
-    }
     @Override
     public Pose getLaunchMountingPose() {
         return new Pose(); // TODO add real mounting pose

@@ -10,12 +10,14 @@ import org.firstinspires.ftc.teamcode.vision.Vision;
 
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public enum HardwareManager {
     INSTANCE;
-    private final TreeMap<String, Supplier<Hardware>> hardwareTypes = new TreeMap<>();
+    private final TreeMap<String, Function<HardwareMap,Hardware>> hardwareTypes = new TreeMap<>();
     private Hardware hardware = null;
+    private HardwareMap map;
 
     public boolean hasSelectedHardware() {
         return hardware != null;
@@ -25,11 +27,12 @@ public enum HardwareManager {
     public static class SelectionOpMode extends LinearOpMode {
         @Override
         public void runOpMode() {
+            INSTANCE.map = hardwareMap;
             INSTANCE.selectHardwareGamepad(gamepad1, telemetry, () -> this.opModeInInit() || this.opModeIsActive());
         }
     }
 
-    public void registerHardware(String name, Supplier<Hardware> factory) {
+    public void registerHardware(String name, Function<HardwareMap,Hardware> factory) {
         if (hardwareTypes.containsKey(name)) {
             throw new IllegalStateException("Hardware already registered: " + name);
         }
@@ -73,7 +76,7 @@ public enum HardwareManager {
 
             if (gamepad.rightBumperWasPressed()) {
                 assert hardwareTypes.containsKey(entry);
-                hardware = hardwareTypes.get(entry).get();
+                hardware = hardwareTypes.get(entry).apply(map);
                 assert hardware != null;
                 break;
             }
@@ -90,7 +93,7 @@ public enum HardwareManager {
     public Hardware getHardware() {
         if (!hasSelectedHardware()) {
             if (hardwareTypes.size() == 1) {
-                hardware = hardwareTypes.firstEntry().getValue().get();
+                hardware = hardwareTypes.firstEntry().getValue().apply(map);
                 assert hasSelectedHardware();
             } else {
                 throw new IllegalStateException("Hardware not selected!");

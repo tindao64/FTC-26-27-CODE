@@ -74,4 +74,11 @@ public abstract class Hardware {
 
         return colorBlobProcessor;
     }
+    //Offset of robot -> launcher
+    public abstract Pose3D getLauncherMountingPose();
+
+    //Meters from the launcher to the goal in order to score
+    public abstract float getLaunchRadius();
+    public abstract float getLaunchArcLength(); // radians either direction from the goal
+
 }

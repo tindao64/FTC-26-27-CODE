@@ -33,6 +33,10 @@ public class Team32514Hardware extends Hardware {
     private final Follower follower;
     private final Vision vision;
 
+    //TODO: one team has 2 flywheel motors(I forgot which, we would need 2 Dc motor variables)
+    private final DcMotor flywheelMotor;
+    private final DcMotor intakeMotor;
+
     private PIDFController turretPidController = null;
     private ServoImplEx turretServo = null;
 
@@ -45,6 +49,34 @@ public class Team32514Hardware extends Hardware {
 
         follower = createFollower(hardwareMap);
         vision = createVision(hardwareMap);
+        flywheelMotor = hardwareMap.get(DcMotor.class, "FlywheelMotor");
+        flywheelMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        intakeMotor = hardwareMap.get(DcMotor.class, "IntakeMotor");
+        intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+    }
+
+    public void controlFireSystem(boolean increaseSpeed, boolean decreaseSpeed, boolean fire, boolean intake) {
+
+        double increment = 0.2, launchPower = 0.6;
+        if (increaseSpeed) {
+            launchPower += increment;
+        }
+        if (decreaseSpeed) {
+            launchPower -= increment;
+        }
+
+        if (fire) {
+            flywheelMotor.setPower(Math.max(0, Math.min(1, launchPower)));
+        }
+        else {
+            flywheelMotor.setPower(0);
+        }
+        if (intake) {
+            intakeMotor.setPower(1);
+        }
+        else {
+            intakeMotor.setPower(0);
+        }
     }
 
 

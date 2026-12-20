@@ -2,12 +2,15 @@ package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
-public class FireControlTester extends OpMode {
-    FireSystemTool fireSystemTool = new FireSystemTool();
+import org.firstinspires.ftc.teamcode.teamspecific.Hardware;
+import org.firstinspires.ftc.teamcode.teamspecific.HardwareManager;
 
+public class FireControlTester extends OpMode {
+
+    Hardware hardware;
     @Override
     public void init() {
-        fireSystemTool.InitializeMotors(hardwareMap);
+        hardware = HardwareManager.INSTANCE.createHardware(hardwareMap);
     }
 
     @Override
@@ -21,7 +24,7 @@ public class FireControlTester extends OpMode {
         // map lt for intake
         boolean intake = gamepad1.left_trigger_pressed;
 
-        fireSystemTool.ControlFireSystem(increaseSpeed, decreaseSpeed, fire, intake);
+        hardware.controlFireSystem(increaseSpeed, decreaseSpeed, fire, intake);
 
     }
 }

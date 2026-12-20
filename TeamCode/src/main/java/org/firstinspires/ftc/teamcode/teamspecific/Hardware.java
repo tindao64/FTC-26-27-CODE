@@ -31,6 +31,10 @@ public abstract class Hardware {
     // and put it in here
     public abstract void update();
 
+
+    //TODO abstract around servo blocker
+    public abstract void controlFireSystem(boolean increaseSpeed, boolean decreaseSpeed, boolean fire, boolean intake);
+
     // converts a camera-relative pose to a robot-relative pose
     public Pose3D normalizeCameraPose(Pose3D p) {
         return sub(p, getCameraPose());

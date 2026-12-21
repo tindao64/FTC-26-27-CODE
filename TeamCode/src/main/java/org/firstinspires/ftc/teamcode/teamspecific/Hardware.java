@@ -32,9 +32,9 @@ public abstract class Hardware {
     public abstract void update();
 
 
-    //TODO abstract around servo blocker
-    public abstract void controlFireSystem(boolean increaseSpeed, boolean decreaseSpeed, boolean fire, boolean intake);
-
+    public abstract void setFireSpeed(float speed);
+    public abstract void setIntakeSpeed(float speed);
+    public abstract void setIsFiring(boolean b); //Can either set servo blocker or set the flywheel speed directly depending on team
     // converts a camera-relative pose to a robot-relative pose
     public Pose3D normalizeCameraPose(Pose3D p) {
         return sub(p, getCameraPose());

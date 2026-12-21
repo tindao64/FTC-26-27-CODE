@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.teamspecific.HardwareManager;
 public class FireControlTester extends OpMode {
 
     Hardware hardware;
+    float flywheelSpeed = 0f;
     @Override
     public void init() {
         hardware = HardwareManager.INSTANCE.createHardware(hardwareMap);
@@ -15,16 +16,16 @@ public class FireControlTester extends OpMode {
 
     @Override
     public void loop() {
+        float increment = 0.2f;
         // map lb and rb to flywheel power control
-        boolean increaseSpeed = gamepad1.right_bumper;
-        boolean decreaseSpeed = gamepad1.left_bumper;
+        flywheelSpeed += gamepad1.right_bumper ? increment : 0f;
+        flywheelSpeed -= gamepad1.left_bumper ? increment : 0f;
+        hardware.setFireSpeed(flywheelSpeed);
 
         // map rt for fire
-        boolean fire = gamepad1.right_trigger_pressed;
+        hardware.setIsFiring(gamepad1.right_trigger_pressed);
+
         // map lt for intake
-        boolean intake = gamepad1.left_trigger_pressed;
-
-        hardware.controlFireSystem(increaseSpeed, decreaseSpeed, fire, intake);
-
+        hardware.setIntakeSpeed(gamepad1.left_trigger_pressed ? 1f : 0f);
     }
 }

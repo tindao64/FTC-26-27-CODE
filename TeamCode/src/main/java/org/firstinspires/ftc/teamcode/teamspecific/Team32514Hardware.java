@@ -64,28 +64,21 @@ public class Team32514Hardware extends Hardware {
         vision = createVision(hardwareMap);
     }
 
-    public void controlFireSystem(boolean increaseSpeed, boolean decreaseSpeed, boolean fire, boolean intake) {
-
-        double increment = 0.2, launchPower = 0.6;
-        if (increaseSpeed) {
-            launchPower += increment;
-        }
-        if (decreaseSpeed) {
-            launchPower -= increment;
-        }
-
-        if (fire) {
-            flywheelMotor.setPower(Math.max(0, Math.min(1, launchPower)));
-        }
-        else {
-            flywheelMotor.setPower(0);
-        }
-        if (intake) {
-            intakeMotor.setPower(1);
-        }
-        else {
-            intakeMotor.setPower(0);
-        }
+    private float currentFireSpeed;
+    private boolean isFiring;
+    public void setFireSpeed(float speed)
+    {
+        currentFireSpeed = speed;
+        flywheelMotor.setPower(Math.max(-1, Math.min(1, isFiring ? speed : 0f))); //Set speed if firing
+    }
+    public void setIntakeSpeed(float speed)
+    {
+        intakeMotor.setPower(Math.max(-1, Math.min(1, speed)));
+    }
+    public void setIsFiring(boolean b)
+    {
+        isFiring = b;
+        flywheelMotor.setPower(Math.max(-1, Math.min(1, isFiring ? currentFireSpeed : 0f))); //Set speed if firing
     }
 
 

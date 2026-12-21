@@ -95,8 +95,8 @@ public class Team32514Hardware extends Hardware {
     public void teleOpControl(Gamepad gamepad) {
         //Flywheel speed, increase with rb, decrease with lb
         float increment = 0.2f;
-        flywheelSpeed += gamepad.right_bumper ? increment : 0f;
-        flywheelSpeed -= gamepad.left_bumper ? increment : 0f;
+        flywheelSpeed += gamepad.rightBumperWasPressed() ? increment : 0f;
+        flywheelSpeed -= gamepad.leftBumperWasPressed() ? increment : 0f;
         setFireSpeed(flywheelSpeed);
 
         //Variable intake speed with lt, might want binary later, idk

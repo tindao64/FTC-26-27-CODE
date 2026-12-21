@@ -105,10 +105,12 @@ public class Team32514Hardware extends Hardware {
         //Fire with rt
         setIsFiring(gamepad.right_trigger_pressed);
 
-        //Change turret angle with r stick
-        float sensitivity = 0.2f; //tweak
-        if (gamepad.right_stick_x != 0) {
-            setTargetTurretHeading(targetTurretHeading + sensitivity * gamepad.right_stick_x);
+        //Change turret angle with dpad
+        if (gamepad.dpadLeftWasPressed()) {
+            setTargetTurretHeading(targetTurretHeading + Math.toRadians(22.5));
+        }
+        if (gamepad.dpadRightWasPressed()) {
+            setTargetTurretHeading(targetTurretHeading - Math.toRadians(22.5));
         }
     }
 

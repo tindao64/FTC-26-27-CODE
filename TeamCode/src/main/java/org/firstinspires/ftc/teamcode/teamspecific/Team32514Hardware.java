@@ -70,6 +70,7 @@ public class Team32514Hardware extends Hardware {
     {
         currentFireSpeed = speed;
         flywheelMotor.setPower(Math.max(-1, Math.min(1, isFiring ? speed : 0f))); //Set speed if firing
+        backspinMotor.setPower(Math.max(-1, Math.min(1, isFiring ? speed : 0f)));
     }
     public void setIntakeSpeed(float speed)
     {
@@ -79,6 +80,7 @@ public class Team32514Hardware extends Hardware {
     {
         isFiring = b;
         flywheelMotor.setPower(Math.max(-1, Math.min(1, isFiring ? currentFireSpeed : 0f))); //Set speed if firing
+        backspinMotor.setPower(Math.max(-1, Math.min(1, isFiring ? currentFireSpeed : 0f)));
     }
 
 
@@ -88,19 +90,25 @@ public class Team32514Hardware extends Hardware {
         turretPidController = new PIDFController(PIDFCoefficientSupplier.piecewise(new PIDFCoefficientSupplier.PIDFPiecewiseNode(turretPIDFCoefficients)));
     }
 
+    private float flywheelSpeed = 0f;
     @Override
     public void teleOpControl(Gamepad gamepad) {
-        double flywheelPower = gamepad.left_trigger;
-        flywheelMotor.setPower(flywheelPower);
-        backspinMotor.setPower(flywheelPower);
+        //Flywheel speed, increase with rb, decrease with lb
+        float increment = 0.2f;
+        flywheelSpeed += gamepad.right_bumper ? increment : 0f;
+        flywheelSpeed -= gamepad.left_bumper ? increment : 0f;
+        setFireSpeed(flywheelSpeed);
 
-        intakeMotor.setPower(gamepad.right_bumper ? 1.0 : 0.0);
+        //Variable intake speed with lt, might want binary later, idk
+        setIntakeSpeed(gamepad.left_trigger);
 
-        if (gamepad.dpadLeftWasPressed()) {
-            setTargetTurretHeading(targetTurretHeading + Math.toRadians(22.5));
-        }
-        if (gamepad.dpadRightWasPressed()) {
-            setTargetTurretHeading(targetTurretHeading - Math.toRadians(22.5));
+        //Fire with rt
+        setIsFiring(gamepad.right_trigger_pressed);
+
+        //Change turret angle with r stick
+        float sensitivity = 0.2f; //tweak
+        if (gamepad.right_stick_x != 0) {
+            setTargetTurretHeading(targetTurretHeading + sensitivity * gamepad.right_stick_x);
         }
     }
 

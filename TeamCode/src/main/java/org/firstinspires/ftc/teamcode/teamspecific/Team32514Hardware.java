@@ -23,6 +23,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 import org.firstinspires.ftc.teamcode.vision.Vision;
 import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
 
 public class Team32514Hardware extends Hardware {
@@ -30,29 +31,37 @@ public class Team32514Hardware extends Hardware {
         HardwareManager.INSTANCE.registerHardware("Team 32514 Bot", Team32514Hardware::new);
     }
 
+    private static final String TURRET_SERVO_NAME = "turretServo";
+    private static final String FLOWER_NAME = " flowerServo";
+    private static final String TRANSFER_NAME = "transferServo";
+    private static final String FLYWHEEL_NAME = "flywheelMotor";
+    private static final String BACKSPIN_NAME = "backspinMotor";
+    private static final String INTAKE_NAME = "intakeMotor";
+
     private final Follower follower;
     private final Vision vision;
-
-    //TODO: one team has 2 flywheel motors(I forgot which, we would need 2 Dc motor variables)
-    private final DcMotor flywheelMotor;
-    private final DcMotor intakeMotor;
 
     private PIDFController turretPidController = null;
     private ServoImplEx turretServo = null;
 
+    private final DcMotor flywheelMotor, backspinMotor, intakeMotor;
+
     public Team32514Hardware(HardwareMap hardwareMap) {
         createTurretPidController();
 
-        turretServo = hardwareMap.get(ServoImplEx.class, turretServoName);
+        turretServo = hardwareMap.get(ServoImplEx.class, TURRET_SERVO_NAME);
         // we need the full range of the turret servo
         turretServo.setPwmRange(new PwmControl.PwmRange(500, 2500));
 
+        flywheelMotor = hardwareMap.get(DcMotor.class, FLYWHEEL_NAME);
+        backspinMotor = hardwareMap.get(DcMotor.class, BACKSPIN_NAME);
+        backspinMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+
+        intakeMotor = hardwareMap.get(DcMotor.class, INTAKE_NAME);
+        intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+
         follower = createFollower(hardwareMap);
         vision = createVision(hardwareMap);
-        flywheelMotor = hardwareMap.get(DcMotor.class, "FlywheelMotor");
-        flywheelMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        intakeMotor = hardwareMap.get(DcMotor.class, "IntakeMotor");
-        intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
     }
 
     public void controlFireSystem(boolean increaseSpeed, boolean decreaseSpeed, boolean fire, boolean intake) {
@@ -86,13 +95,36 @@ public class Team32514Hardware extends Hardware {
         turretPidController = new PIDFController(PIDFCoefficientSupplier.piecewise(new PIDFCoefficientSupplier.PIDFPiecewiseNode(turretPIDFCoefficients)));
     }
 
+    @Override
+    public void teleOpControl(Gamepad gamepad) {
+        double flywheelPower = gamepad.left_trigger;
+        flywheelMotor.setPower(flywheelPower);
+        backspinMotor.setPower(flywheelPower);
 
-    private static final String turretServoName = "turretServo";
+        intakeMotor.setPower(gamepad.right_bumper ? 1.0 : 0.0);
+
+        if (gamepad.dpadLeftWasPressed()) {
+            setTargetTurretHeading(targetTurretHeading + Math.toRadians(22.5));
+        }
+        if (gamepad.dpadRightWasPressed()) {
+            setTargetTurretHeading(targetTurretHeading - Math.toRadians(22.5));
+        }
+    }
 
     private double targetTurretHeading = 0f; //Field Relative, Radians
 
     public void setTargetTurretHeading(double target) {
         targetTurretHeading = target;
+
+        final double half_range = turretMaxRange / 2;
+
+        if (targetTurretHeading > half_range) {
+            targetTurretHeading = half_range;
+        }
+
+        if (targetTurretHeading < half_range) {
+            targetTurretHeading = half_range;
+        }
     }
 
     // in robot-relative radians, with zero radians meaning forward, and positive = counterclockwise
@@ -114,6 +146,16 @@ public class Team32514Hardware extends Hardware {
         return servoPos;
     }
 
+    private void setTurretAngle(double angle) {
+        // same thing but reversed
+        angle /= (turretMaxRange / 2*Math.PI);
+        angle /= 60.0/90.0;
+        angle /= Math.PI;
+        angle = angle * 2 + 0.5;
+
+        turretServo.setPosition(angle);
+    }
+
 
     @Override
     public void update()
@@ -122,11 +164,21 @@ public class Team32514Hardware extends Hardware {
         turretPidController.setTargetPosition(targetTurretHeading - follower.getHeading());
 
         double pos = turretPidController.run();
-        turretServo.setPosition(pos / (Math.PI * 2));
+        setTurretAngle(pos / (Math.PI * 2));
 
         // TODO follower, bulk reading
     }
 
+    // TODO
+    @Override
+    public float getLaunchRadius() {
+        return 0;
+    }
+
+    @Override
+    public float getLaunchArcLength() {
+        return 0;
+    }
 
 
     // TODO Add actual constants to replace placeholders (I copy pasted values from Team27964Hardware.java)
@@ -153,8 +205,8 @@ public class Team32514Hardware extends Hardware {
             .IMU_HardwareMapName("imu")
             .IMU_Orientation(
                     new RevHubOrientationOnRobot(
-                            RevHubOrientationOnRobot.LogoFacingDirection.UP,
-                            RevHubOrientationOnRobot.UsbFacingDirection.RIGHT
+                            RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
+                            RevHubOrientationOnRobot.UsbFacingDirection.UP
                     )
             )
             .forwardEncoderDirection(Encoder.FORWARD)
@@ -166,7 +218,7 @@ public class Team32514Hardware extends Hardware {
 
     public static PIDFCoefficients turretPIDFCoefficients = new PIDFCoefficients(0, 0, 0, 0);
     public static double turretMaxRange = Math.toRadians(300);
-    public static Size CAMERA_SIZE = new Size(320, 240);
+    public static Size CAMERA_SIZE = new Size(640, 480);
 
     private Follower createFollower(HardwareMap hardwareMap) {
         return new FollowerBuilder(followerConstants, hardwareMap)
@@ -179,16 +231,18 @@ public class Team32514Hardware extends Hardware {
     // pull this out since 32514 will eventually have a limelight
     private Vision createVision(HardwareMap hardwareMap) {
         ColorBlobLocatorProcessor colorBlobLocatorProcessor = createBlobProcessor();
+        AprilTagProcessor aprilTagProcessor = new AprilTagProcessor.Builder()
+                .build();
 
         VisionPortal portal = new VisionPortal.Builder()
                 .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
                 .setCameraResolution(CAMERA_SIZE)
                 .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
-                .addProcessors(colorBlobLocatorProcessor)
+                .addProcessors(colorBlobLocatorProcessor, aprilTagProcessor)
                 .build();
 
 
-        return new Vision(portal, colorBlobLocatorProcessor, CAMERA_SIZE);
+        return new Vision(portal, colorBlobLocatorProcessor, aprilTagProcessor, CAMERA_SIZE);
     }
 
     @Override

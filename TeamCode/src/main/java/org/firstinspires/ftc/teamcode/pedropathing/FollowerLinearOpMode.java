@@ -34,6 +34,7 @@ public abstract class FollowerLinearOpMode extends BulkReadingLinearOpMode {
     protected final void updateFollower() {
         updateBulkReadCache();
         follower.update();
+        hardware.update();
     }
 }
 

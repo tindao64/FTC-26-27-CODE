@@ -4,9 +4,9 @@ package org.firstinspires.ftc.teamcode.teamspecific;
 import static org.firstinspires.ftc.teamcode.Utilities.sub;
 
 import android.graphics.Color;
-
 import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.Pose;
+import com.qualcomm.robotcore.hardware.Gamepad;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.teamcode.vision.Vision;
 import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
@@ -44,6 +44,10 @@ public abstract class Hardware {
     public Pose normalizeLaunchPose(Pose p) { return sub(p, getLauncherPose()); }
 
 
+    // Team-specific custom hardware control in teleop
+    public void teleOpControl(Gamepad gamepad) {
+    }
+
 
 
     // Note i put this here since both teams have the same ball detection camera.
@@ -78,8 +82,6 @@ public abstract class Hardware {
 
         return colorBlobProcessor;
     }
-    //Offset of robot -> launcher
-    public abstract Pose3D getLauncherMountingPose();
 
     //Meters from the launcher to the goal in order to score
     public abstract float getLaunchRadius();

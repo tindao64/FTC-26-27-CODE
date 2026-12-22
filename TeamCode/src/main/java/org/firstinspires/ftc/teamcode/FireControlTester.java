@@ -20,12 +20,13 @@ public class FireControlTester extends OpMode {
         // map lb and rb to flywheel power control
         flywheelSpeed += gamepad1.right_bumper ? increment : 0f;
         flywheelSpeed -= gamepad1.left_bumper ? increment : 0f;
-        hardware.setFireSpeed(flywheelSpeed);
-
-        // map rt for fire
-        hardware.setIsFiring(gamepad1.right_trigger_pressed);
+        hardware.setFlywheel(flywheelSpeed);
+        if(gamepad1.rightTriggerWasPressed())
+        {
+            hardware.fire();
+        }
 
         // map lt for intake
-        hardware.setIntakeSpeed(gamepad1.left_trigger_pressed ? 1f : 0f);
+        hardware.setIntake(gamepad1.left_trigger_pressed ? 1f : 0f);
     }
 }

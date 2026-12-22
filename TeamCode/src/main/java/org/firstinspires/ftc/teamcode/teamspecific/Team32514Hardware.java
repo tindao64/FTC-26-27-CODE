@@ -64,23 +64,18 @@ public class Team32514Hardware extends Hardware {
         vision = createVision(hardwareMap);
     }
 
-    private float currentFireSpeed;
-    private boolean isFiring;
-    public void setFireSpeed(float speed)
+    public void setFlywheel(float speed)
     {
-        currentFireSpeed = speed;
-        flywheelMotor.setPower(Math.max(-1, Math.min(1, isFiring ? speed : 0f))); //Set speed if firing
-        backspinMotor.setPower(Math.max(-1, Math.min(1, isFiring ? speed : 0f)));
+        flywheelMotor.setPower(Math.max(-1, Math.min(1,speed))); //Set speed if firing
+        backspinMotor.setPower(Math.max(-1, Math.min(1,speed)));
     }
-    public void setIntakeSpeed(float speed)
+    public void setIntake(float speed)
     {
         intakeMotor.setPower(Math.max(-1, Math.min(1, speed)));
     }
-    public void setIsFiring(boolean b)
+    public void fire()
     {
-        isFiring = b;
-        flywheelMotor.setPower(Math.max(-1, Math.min(1, isFiring ? currentFireSpeed : 0f))); //Set speed if firing
-        backspinMotor.setPower(Math.max(-1, Math.min(1, isFiring ? currentFireSpeed : 0f)));
+      //TODO control servo blocker
     }
 
 
@@ -97,13 +92,16 @@ public class Team32514Hardware extends Hardware {
         float increment = 0.2f;
         flywheelSpeed += gamepad.rightBumperWasPressed() ? increment : 0f;
         flywheelSpeed -= gamepad.leftBumperWasPressed() ? increment : 0f;
-        setFireSpeed(flywheelSpeed);
+        setFlywheel(flywheelSpeed);
 
         //Variable intake speed with lt, might want binary later, idk
-        setIntakeSpeed(gamepad.left_trigger);
+        setIntake(gamepad.left_trigger);
 
         //Fire with rt
-        setIsFiring(gamepad.right_trigger_pressed);
+        if(gamepad.rightTriggerWasPressed())
+        {
+            fire();
+        }
 
         //Change turret angle with dpad
         if (gamepad.dpadLeftWasPressed()) {

@@ -45,23 +45,18 @@ class Team27964Hardware extends Hardware {
         intakeMotor = hardwareMap.get(DcMotor.class, "IntakeMotor");
         intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
     }
-    private float currentFireSpeed;
-    private boolean isFiring;
-    public void setFireSpeed(float speed)
+    public void setFlywheel(float speed)
     {
-        currentFireSpeed = speed;
-        flywheelMotor.setPower(Math.max(-1, Math.min(1, isFiring ? speed : 0f))); //Set speed if firing
+        flywheelMotor.setPower(Math.max(-1, Math.min(1,speed))); //Set speed if firing
     }
-    public void setIntakeSpeed(float speed)
+    public void setIntake(float speed)
     {
         intakeMotor.setPower(Math.max(-1, Math.min(1, speed)));
     }
-    public void setIsFiring(boolean b)
+    public void fire()
     {
-        isFiring = b;
-        flywheelMotor.setPower(Math.max(-1, Math.min(1, isFiring ? currentFireSpeed : 0f))); //Set speed if firing
+        //TODO fire with whatever in the world 27964 is using for fire mechanism
     }
-
     // make these public static so we can configure them in Panels
     public static FollowerConstants followerConstants = new FollowerConstants()
             .mass(9.5)

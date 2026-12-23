@@ -86,6 +86,7 @@ public class Team32514Hardware extends Hardware {
     }
 
     private float flywheelSpeed = 0f;
+    private Gamepad oldGamepad;
     @Override
     public void teleOpControl(Gamepad gamepad) {
         //Flywheel speed, increase with rb, decrease with lb
@@ -98,18 +99,20 @@ public class Team32514Hardware extends Hardware {
         setIntake(gamepad.left_trigger);
 
         //Fire with rt
-        if(gamepad.rightTriggerWasPressed())
+        if(gamepad.right_trigger_pressed && !oldGamepad.right_trigger_pressed)
         {
             fire();
         }
 
         //Change turret angle with dpad
-        if (gamepad.dpadLeftWasPressed()) {
+        if (gamepad.dpad_left && !oldGamepad.dpad_left) {
             setTargetTurretHeading(targetTurretHeading + Math.toRadians(22.5));
         }
-        if (gamepad.dpadRightWasPressed()) {
+        if (gamepad.dpad_right && !oldGamepad.dpad_right) {
             setTargetTurretHeading(targetTurretHeading - Math.toRadians(22.5));
         }
+
+        oldGamepad.copy(gamepad);
     }
 
     private double targetTurretHeading = 0f; //Field Relative, Radians

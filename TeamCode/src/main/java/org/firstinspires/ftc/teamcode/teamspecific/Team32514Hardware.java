@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.teamspecific;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.control.PIDFCoefficientSupplier;
 import com.pedropathing.control.PIDFCoefficients;
 import com.pedropathing.control.PIDFController;
@@ -26,6 +27,7 @@ import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
 
+@Configurable
 public class Team32514Hardware extends Hardware {
     static {
         HardwareManager.INSTANCE.registerHardware("Team 32514 Bot", Team32514Hardware::new);
@@ -48,7 +50,7 @@ public class Team32514Hardware extends Hardware {
 
     public Team32514Hardware(HardwareMap hardwareMap) {
         createTurretPidController();
-
+        oldGamepad = new Gamepad();
         turretServo = hardwareMap.get(ServoImplEx.class, TURRET_SERVO_NAME);
         // we need the full range of the turret servo
         turretServo.setPwmRange(new PwmControl.PwmRange(500, 2500));
@@ -115,7 +117,7 @@ public class Team32514Hardware extends Hardware {
         oldGamepad.copy(gamepad);
     }
 
-    private double targetTurretHeading = 0f; //Field Relative, Radians
+    public static double targetTurretHeading = 0f; //Field Relative, Radians
 
     public void setTargetTurretHeading(double target) {
         targetTurretHeading = target;
@@ -126,8 +128,8 @@ public class Team32514Hardware extends Hardware {
             targetTurretHeading = half_range;
         }
 
-        if (targetTurretHeading < half_range) {
-            targetTurretHeading = half_range;
+        if (targetTurretHeading < -half_range) {
+            targetTurretHeading = -half_range;
         }
     }
 
@@ -135,6 +137,8 @@ public class Team32514Hardware extends Hardware {
     private double readTurretAngle() {
         // [0, 1)
         double servoPos = turretServo.getPosition();
+
+        servoPos *= (turretMaxRange / (2*Math.PI));
 
         // shift to center
         servoPos = (servoPos - 0.5) * 2;
@@ -145,17 +149,17 @@ public class Team32514Hardware extends Hardware {
         // 60:90 physical gearing
         servoPos *= 60.0/90.0;
 
-        servoPos *= (turretMaxRange / 2*Math.PI);
+
 
         return servoPos;
     }
 
     private void setTurretAngle(double angle) {
         // same thing but reversed
-        angle /= (turretMaxRange / 2*Math.PI);
+        angle /= (turretMaxRange / (2*Math.PI));
         angle /= 60.0/90.0;
         angle /= Math.PI;
-        angle = angle * 2 + 0.5;
+        angle = angle / 2 + 0.5;
 
         turretServo.setPosition(angle);
     }
@@ -165,10 +169,10 @@ public class Team32514Hardware extends Hardware {
     public void update()
     {
         turretPidController.updatePosition(readTurretAngle());
-        turretPidController.setTargetPosition(targetTurretHeading - follower.getHeading());
+        turretPidController.setTargetPosition(follower.getHeading() - targetTurretHeading);
 
         double pos = turretPidController.run();
-        setTurretAngle(pos / (Math.PI * 2) + readTurretAngle());
+        setTurretAngle(pos + readTurretAngle());
 
         // TODO follower, bulk reading
     }
@@ -220,7 +224,7 @@ public class Team32514Hardware extends Hardware {
             .forwardTicksToInches(0.00112711963)
             .strafeTicksToInches(0.00112711963);
 
-    public static PIDFCoefficients turretPIDFCoefficients = new PIDFCoefficients(0, 0, 0, 0);
+    public static PIDFCoefficients turretPIDFCoefficients = new PIDFCoefficients(1, 0, 0, 0);
     public static double turretMaxRange = Math.toRadians(300);
     public static Size CAMERA_SIZE = new Size(640, 480);
 

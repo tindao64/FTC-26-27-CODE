@@ -49,6 +49,8 @@ public class Team32514Hardware extends Hardware {
     private final DcMotorEx flywheelMotor, backspinMotor, intakeMotor;
 
     public Team32514Hardware(HardwareMap hardwareMap) {
+        super(hardwareMap);
+
         createTurretPidController();
 
         oldGamepad = new Gamepad();
@@ -173,7 +175,7 @@ public class Team32514Hardware extends Hardware {
 
 
     @Override
-    public void update()
+    protected void doUpdate()
     {
         turretPidController.updatePosition(readTurretAngle());
         turretPidController.setTargetPosition(follower.getHeading() - targetTurretHeading);
@@ -181,7 +183,7 @@ public class Team32514Hardware extends Hardware {
         double pos = turretPidController.run();
         setTurretAngle(pos + readTurretAngle());
 
-        // TODO follower, bulk reading
+        follower.update();
     }
 
     // TODO

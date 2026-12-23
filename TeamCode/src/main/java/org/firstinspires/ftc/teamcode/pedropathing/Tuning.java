@@ -1,12 +1,5 @@
 package org.firstinspires.ftc.teamcode.pedropathing;
 
-import static org.firstinspires.ftc.teamcode.pedropathing.Tuning.changes;
-import static org.firstinspires.ftc.teamcode.pedropathing.Tuning.drawCurrent;
-import static org.firstinspires.ftc.teamcode.pedropathing.Tuning.drawCurrentAndHistory;
-import static org.firstinspires.ftc.teamcode.pedropathing.Tuning.follower;
-import static org.firstinspires.ftc.teamcode.pedropathing.Tuning.stopRobot;
-import static org.firstinspires.ftc.teamcode.pedropathing.Tuning.telemetryM;
-
 import com.bylazar.configurables.PanelsConfigurables;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.configurables.annotations.IgnoreConfigurable;
@@ -22,6 +15,7 @@ import com.pedropathing.paths.*;
 import com.pedropathing.telemetry.SelectableOpMode;
 import com.pedropathing.util.*;
 import static com.pedropathing.math.MathFunctions.quadraticFit;
+import static org.firstinspires.ftc.teamcode.pedropathing.Tuning.*;
 
 import android.annotation.SuppressLint;
 
@@ -43,10 +37,11 @@ import java.util.List;
  * @version 1.0, 6/26/2025
  */
 @Configurable
+@TeleOp(name="Pedro Pathing Tuning", group = "Tuning")
 public class Tuning extends SelectableOpMode {
     public static Follower follower;
 
-    public Hardware hardware;
+    public static Hardware hardware;
 
     @IgnoreConfigurable
     static PoseHistory poseHistory;
@@ -107,7 +102,7 @@ public class Tuning extends SelectableOpMode {
         Drawing.init();
 
         follower.setStartingPose(new Pose());
-        follower.update();
+        hardware.update();
         follower.setPose(new Pose());
 
         poseHistory = follower.getPoseHistory();
@@ -171,14 +166,14 @@ class LocalizationTest extends OpMode {
         telemetryM.debug("Drivetrain debug string " + (((debugStringEnabled) ? "enabled" : "disabled")) +
                 " (press gamepad a to toggle)");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
     @Override
     public void start() {
         follower.startTeleopDrive();
-        follower.update();
+        hardware.update();
         elapsedTime.reset();
     }
 
@@ -196,7 +191,7 @@ class LocalizationTest extends OpMode {
         }
 
         follower.setTeleOpDrive(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x, true);
-        follower.update();
+        hardware.update();
 
         telemetryM.addData("Loop Time (ms)", loopTimeMs);
         telemetryM.debug("x:" + follower.getPose().getX());
@@ -232,7 +227,7 @@ class ForwardTuner extends OpMode {
     @Override
     public void init() {
         follower.setStartingPose(new Pose(72,72));
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -250,7 +245,7 @@ class ForwardTuner extends OpMode {
      */
     @Override
     public void loop() {
-        follower.update();
+        hardware.update();
 
         double xPos = follower.getPose().getX() - 72.0;
 
@@ -282,7 +277,7 @@ class LateralTuner extends OpMode {
     @Override
     public void init() {
         follower.setStartingPose(new Pose(72,72));
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -300,7 +295,7 @@ class LateralTuner extends OpMode {
      */
     @Override
     public void loop() {
-        follower.update();
+        hardware.update();
 
         double yPos = follower.getPose().getY() - 72.0;
 
@@ -332,7 +327,7 @@ class TurnTuner extends OpMode {
     @Override
     public void init() {
         follower.setStartingPose(new Pose(72,72));
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -351,7 +346,7 @@ class TurnTuner extends OpMode {
      */
     @Override
     public void loop() {
-        follower.update();
+        hardware.update();
 
         telemetryM.debug("Total Angle: " + follower.getTotalHeading());
         telemetryM.debug("The multiplier will display what your turn ticks to inches should be to scale your current angle to " + ANGLE + " radians.");
@@ -399,7 +394,7 @@ class ForwardVelocityTuner extends OpMode {
         telemetryM.debug("pose", follower.getPose());
         telemetryM.update(telemetry);
 
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -410,7 +405,7 @@ class ForwardVelocityTuner extends OpMode {
             velocities.add(0.0);
         }
         follower.startTeleopDrive(true);
-        follower.update();
+        hardware.update();
         end = false;
     }
 
@@ -427,7 +422,7 @@ class ForwardVelocityTuner extends OpMode {
             requestOpModeStop();
         }
 
-        follower.update();
+        hardware.update();
         drawCurrentAndHistory();
 
 
@@ -509,7 +504,7 @@ class LateralVelocityTuner extends OpMode {
         telemetryM.debug("Press B on Gamepad 1 to stop.");
         telemetryM.update(telemetry);
 
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -520,7 +515,7 @@ class LateralVelocityTuner extends OpMode {
             velocities.add(0.0);
         }
         follower.startTeleopDrive(true);
-        follower.update();
+        hardware.update();
     }
 
     /**
@@ -536,7 +531,7 @@ class LateralVelocityTuner extends OpMode {
             requestOpModeStop();
         }
 
-        follower.update();
+        hardware.update();
         drawCurrentAndHistory();
 
         if (!end) {
@@ -610,7 +605,7 @@ class ForwardZeroPowerAccelerationTuner extends OpMode {
         telemetryM.debug("After stopping, the forward zero power acceleration (natural deceleration) will be displayed.");
         telemetryM.debug("Press B on Gamepad 1 to stop.");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -618,7 +613,7 @@ class ForwardZeroPowerAccelerationTuner extends OpMode {
     @Override
     public void start() {
         follower.startTeleopDrive(false);
-        follower.update();
+        hardware.update();
         follower.setTeleOpDrive(1,0,0,true);
     }
 
@@ -635,7 +630,7 @@ class ForwardZeroPowerAccelerationTuner extends OpMode {
             requestOpModeStop();
         }
 
-        follower.update();
+        hardware.update();
         drawCurrentAndHistory();
 
         Vector heading = new Vector(1.0, follower.getPose().getHeading());
@@ -714,7 +709,7 @@ class LateralZeroPowerAccelerationTuner extends OpMode {
         telemetryM.debug("After stopping, the lateral zero power acceleration (natural deceleration) will be displayed.");
         telemetryM.debug("Press B on game pad 1 to stop.");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -722,7 +717,7 @@ class LateralZeroPowerAccelerationTuner extends OpMode {
     @Override
     public void start() {
         follower.startTeleopDrive(false);
-        follower.update();
+        hardware.update();
         follower.setTeleOpDrive(0,1,0,true);
     }
 
@@ -739,7 +734,7 @@ class LateralZeroPowerAccelerationTuner extends OpMode {
             requestOpModeStop();
         }
 
-        follower.update();
+        hardware.update();
         drawCurrentAndHistory();
 
         Vector heading = new Vector(1.0, follower.getPose().getHeading() - Math.PI / 2);
@@ -844,21 +839,21 @@ class PredictiveBrakingTuner extends OpMode {
         telemetryM.debug("Make sure to turn the timer off.");
         telemetryM.debug("Press B on game pad 1 to stop.");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
     @Override
     public void start() {
         timer.reset();
-        follower.update();
+        hardware.update();
         follower.startTeleOpDrive(true);
     }
 
     @SuppressLint("DefaultLocale")
     @Override
     public void loop() {
-        follower.update();
+        hardware.update();
 
         if (gamepad1.b) {
             stopRobot();
@@ -989,7 +984,7 @@ class TranslationalTuner extends OpMode {
         telemetryM.debug("The robot will try to stay in place while you push it laterally.");
         telemetryM.debug("You can adjust the PIDF values to tune the robot's translational PIDF(s).");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -1008,7 +1003,7 @@ class TranslationalTuner extends OpMode {
     /** This runs the OpMode, updating the Follower as well as printing out the debug statements to the Telemetry */
     @Override
     public void loop() {
-        follower.update();
+        hardware.update();
         drawCurrentAndHistory();
 
         if (!follower.isBusy()) {
@@ -1062,7 +1057,7 @@ class HeadingTuner extends OpMode {
         telemetryM.debug("The robot will try to stay at a constant heading while you try to turn it.");
         telemetryM.debug("You can adjust the PIDF values to tune the robot's heading PIDF(s).");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -1083,7 +1078,7 @@ class HeadingTuner extends OpMode {
      */
     @Override
     public void loop() {
-        follower.update();
+        hardware.update();
         drawCurrentAndHistory();
 
         if (!follower.isBusy()) {
@@ -1134,7 +1129,7 @@ class DriveTuner extends OpMode {
         telemetryM.debug("The robot will go forward and backward continuously along the path.");
         telemetryM.debug("Make sure you have enough room.");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -1164,7 +1159,7 @@ class DriveTuner extends OpMode {
      */
     @Override
     public void loop() {
-        follower.update();
+        hardware.update();
         drawCurrentAndHistory();
 
         if (!follower.isBusy()) {
@@ -1213,7 +1208,7 @@ class Line extends OpMode {
         telemetryM.debug("The robot will go forward and backward continuously along the path while correcting.");
         telemetryM.debug("You can adjust the PIDF values to tune the robot's drive PIDF(s).");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -1230,7 +1225,7 @@ class Line extends OpMode {
     /** This runs the OpMode, updating the Follower as well as printing out the debug statements to the Telemetry */
     @Override
     public void loop() {
-        follower.update();
+        hardware.update();
         drawCurrentAndHistory();
 
         if (!follower.isBusy()) {
@@ -1287,7 +1282,7 @@ class CentripetalTuner extends OpMode {
         telemetryM.debug("The robot will go continuously along the path.");
         telemetryM.debug("Make sure you have enough room.");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -1309,7 +1304,7 @@ class CentripetalTuner extends OpMode {
      */
     @Override
     public void loop() {
-        follower.update();
+        hardware.update();
         drawCurrentAndHistory();
         if (!follower.isBusy()) {
             if (forward) {
@@ -1348,7 +1343,7 @@ class Triangle extends OpMode {
      */
     @Override
     public void loop() {
-        follower.update();
+        hardware.update();
         drawCurrentAndHistory();
 
         if (follower.atParametricEnd()) {
@@ -1366,7 +1361,7 @@ class Triangle extends OpMode {
         telemetryM.debug("This will run in a roughly triangular shape, starting on the bottom-middle point.");
         telemetryM.debug("So, make sure you have enough space to the left, front, and right to run the OpMode.");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -1423,7 +1418,7 @@ class Circle extends OpMode {
         telemetryM.debug("So, make sure you have enough space to the left, front, and back to run the OpMode.");
         telemetryM.debug("It will also continuously face the center of the circle to test your heading and centripetal correction.");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -1438,7 +1433,7 @@ class Circle extends OpMode {
      */
     @Override
     public void loop() {
-        follower.update();
+        hardware.update();
         drawCurrentAndHistory();
 
         if (follower.atParametricEnd()) {
@@ -1531,14 +1526,14 @@ class SwerveOffsetsTest extends OpMode {
         telemetryM.debug("Drivetrain debug string " + (((debugStringEnabled) ? "enabled" : "disabled")) +
                 " (press gamepad a to toggle)");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
     @Override
     public void start() {
         follower.startTeleopDrive();
-        follower.update();
+        hardware.update();
     }
 
     /**
@@ -1552,7 +1547,7 @@ class SwerveOffsetsTest extends OpMode {
         }
 
         follower.setTeleOpDrive(0.25, 0, 0, true);
-        follower.update();
+        hardware.update();
 
         if (debugStringEnabled) {
             telemetryM.debug("Drivetrain Debug String:\n" +
@@ -1589,14 +1584,14 @@ class SwerveTurnTest extends OpMode {
         telemetryM.debug("Drivetrain debug string " + (((debugStringEnabled) ? "enabled" : "disabled")) +
                 " (press gamepad a to toggle)");
         telemetryM.update(telemetry);
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
     @Override
     public void start() {
         follower.startTeleopDrive();
-        follower.update();
+        hardware.update();
     }
 
     /**
@@ -1610,7 +1605,7 @@ class SwerveTurnTest extends OpMode {
         }
 
         follower.setTeleOpDrive(0, 0, 0.25, true);
-        follower.update();
+        hardware.update();
 
         if (debugStringEnabled) {
             telemetryM.debug("Drivetrain Debug String:\n" +
@@ -1634,7 +1629,7 @@ class OffsetsTuner extends OpMode {
     @Override
     public void init() {
         follower.setStartingPose(new Pose(72,72));
-        follower.update();
+        hardware.update();
         drawCurrent();
     }
 
@@ -1654,7 +1649,7 @@ class OffsetsTuner extends OpMode {
      */
     @Override
     public void loop() {
-        follower.update();
+        hardware.update();
 
         telemetryM.debug("Total Angle: " + follower.getTotalHeading());
 

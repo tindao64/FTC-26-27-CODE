@@ -38,6 +38,8 @@ class Team27964Hardware extends Hardware {
 
 
     public Team27964Hardware(HardwareMap hardwareMap) {
+        super(hardwareMap);
+
         follower = createFollower(hardwareMap);
         vision = createVision(hardwareMap);
         flywheelMotor = hardwareMap.get(DcMotor.class, "FlywheelMotor");
@@ -151,8 +153,8 @@ class Team27964Hardware extends Hardware {
     }
 
     @Override
-    public void update() {
-        // TODO: update follower, update bulk reading
+    protected void doUpdate() {
+        follower.update();
     }
 
     public Vision createVision(HardwareMap hardwareMap) {

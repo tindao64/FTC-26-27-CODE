@@ -6,7 +6,9 @@ import static org.firstinspires.ftc.teamcode.Utilities.sub;
 import android.graphics.Color;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.Pose;
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.Gamepad;
+import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.teamcode.vision.Vision;
 import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
@@ -14,7 +16,21 @@ import org.firstinspires.ftc.vision.opencv.ColorRange;
 import org.firstinspires.ftc.vision.opencv.ColorSpace;
 import org.opencv.core.Scalar;
 
+import java.util.List;
+
 public abstract class Hardware {
+    protected Hardware(HardwareMap hardwareMap) {
+        // setup bulk reading
+
+        allHubs = hardwareMap.getAll(LynxModule.class);
+
+        for (LynxModule hub : allHubs) {
+            hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
+        }
+
+        updateBulkReading();
+    }
+
     public abstract Follower getFollower();
     public abstract Vision getVision();
 
@@ -29,7 +45,12 @@ public abstract class Hardware {
     // call this thing in a loop!
     //TODO pull in bulk reading and follower.update out of the (very clunky) FollowerLinearOpMode
     // and put it in here
-    public abstract void update();
+    public final void update() {
+        updateBulkReading();
+        doUpdate();
+    }
+
+    protected abstract void doUpdate();
 
 
     public abstract void setFlywheel(float speed);
@@ -87,4 +108,11 @@ public abstract class Hardware {
     public abstract float getLaunchRadius();
     public abstract float getLaunchArcLength(); // radians either direction from the goal
 
+    private List<LynxModule> allHubs;
+
+    private final void updateBulkReading() {
+        for (LynxModule hub : allHubs) {
+            hub.clearBulkCache();
+        }
+    }
 }

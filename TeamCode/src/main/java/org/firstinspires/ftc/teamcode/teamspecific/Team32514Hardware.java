@@ -165,7 +165,7 @@ public class Team32514Hardware extends Hardware {
         turretPidController.setTargetPosition(targetTurretHeading - follower.getHeading());
 
         double pos = turretPidController.run();
-        setTurretAngle(pos / (Math.PI * 2));
+        setTurretAngle(pos / (Math.PI * 2) + readTurretAngle());
 
         // TODO follower, bulk reading
     }

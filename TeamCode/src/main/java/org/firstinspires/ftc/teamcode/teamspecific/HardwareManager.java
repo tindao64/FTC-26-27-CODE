@@ -1,24 +1,31 @@
 package org.firstinspires.ftc.teamcode.teamspecific;
 
-import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.vision.Vision;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 
 public enum HardwareManager {
     INSTANCE;
-    private final TreeMap<String, Supplier<Hardware>> hardwareTypes = new TreeMap<>();
-    private Hardware hardware = null;
+
+
+    @FunctionalInterface
+    public interface HardwareFactory {
+        Hardware create(HardwareMap hardwareMap);
+    }
+
+    private final TreeMap<String, HardwareFactory> hardwareTypes = new TreeMap<>();
+
+    private HardwareFactory selectedHardware = null;
 
     public boolean hasSelectedHardware() {
-        return hardware != null;
+        return selectedHardware != null;
     }
 
     @Autonomous(name="Select Team")
@@ -29,7 +36,7 @@ public enum HardwareManager {
         }
     }
 
-    public void registerHardware(String name, Supplier<Hardware> factory) {
+    public void registerHardware(String name, HardwareFactory factory) {
         if (hardwareTypes.containsKey(name)) {
             throw new IllegalStateException("Hardware already registered: " + name);
         }
@@ -73,8 +80,7 @@ public enum HardwareManager {
 
             if (gamepad.rightBumperWasPressed()) {
                 assert hardwareTypes.containsKey(entry);
-                hardware = hardwareTypes.get(entry).get();
-                assert hardware != null;
+                selectedHardware = hardwareTypes.get(entry);
                 break;
             }
         }
@@ -83,20 +89,23 @@ public enum HardwareManager {
     }
 
     /**
-     * Get the hardware. Auto-selects if there is exactly one Hardware
+     * Create the hardware. Auto-selects if there is exactly one Hardware
      * registered and nothing is selected
      * @return the hardware
      */
-    public Hardware getHardware() {
+    public Hardware createHardware(HardwareMap hardwareMap) {
         if (!hasSelectedHardware()) {
             if (hardwareTypes.size() == 1) {
-                hardware = hardwareTypes.firstEntry().getValue().get();
+                Map.Entry<String, HardwareFactory> firstEntry = hardwareTypes.firstEntry();
+                assert firstEntry != null;
+
+                selectedHardware = firstEntry.getValue();
                 assert hasSelectedHardware();
             } else {
                 throw new IllegalStateException("Hardware not selected!");
             }
         }
 
-        return hardware;
+        return selectedHardware.create(hardwareMap);
     }
 }

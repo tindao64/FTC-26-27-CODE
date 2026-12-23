@@ -4,11 +4,14 @@ import com.bylazar.telemetry.JoinedTelemetry;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.Pose;
-import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import org.firstinspires.ftc.teamcode.teamspecific.Hardware;
 import org.firstinspires.ftc.teamcode.teamspecific.HardwareManager;
 
-public abstract class FollowerLinearOpMode extends BulkReadingLinearOpMode {
+@Deprecated
+public abstract class FollowerLinearOpMode extends LinearOpMode {
     public Follower follower;
+    public Hardware hardware;
 
     /**
      * MUST call this in init()
@@ -17,9 +20,9 @@ public abstract class FollowerLinearOpMode extends BulkReadingLinearOpMode {
          // Setup telemetry
          telemetry = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
 
-         setupBulkReading();
+         hardware = HardwareManager.INSTANCE.createHardware(hardwareMap);
 
-         follower = HardwareManager.INSTANCE.getHardware().createFollower(hardwareMap);
+         follower = hardware.getFollower();
 
          // reset position hack
          follower.setStartingPose(new Pose());
@@ -28,8 +31,7 @@ public abstract class FollowerLinearOpMode extends BulkReadingLinearOpMode {
     }
 
     protected final void updateFollower() {
-        updateBulkReadCache();
-        follower.update();
+        hardware.update();
     }
 }
 

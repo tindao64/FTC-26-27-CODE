@@ -46,20 +46,25 @@ public class Team32514Hardware extends Hardware {
     private PIDFController turretPidController = null;
     private ServoImplEx turretServo = null;
 
-    private final DcMotor flywheelMotor, backspinMotor, intakeMotor;
+    private final DcMotorEx flywheelMotor, backspinMotor, intakeMotor;
 
     public Team32514Hardware(HardwareMap hardwareMap) {
         createTurretPidController();
+
         oldGamepad = new Gamepad();
+
         turretServo = hardwareMap.get(ServoImplEx.class, TURRET_SERVO_NAME);
         // we need the full range of the turret servo
         turretServo.setPwmRange(new PwmControl.PwmRange(500, 2500));
 
-        flywheelMotor = hardwareMap.get(DcMotor.class, FLYWHEEL_NAME);
-        backspinMotor = hardwareMap.get(DcMotor.class, BACKSPIN_NAME);
+        flywheelMotor = hardwareMap.get(DcMotorEx.class, FLYWHEEL_NAME);
+        flywheelMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, flywheelPIDFCoefficients);
+        flywheelMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        backspinMotor = hardwareMap.get(DcMotorEx.class, BACKSPIN_NAME);
         backspinMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        intakeMotor = hardwareMap.get(DcMotor.class, INTAKE_NAME);
+        intakeMotor = hardwareMap.get(DcMotorEx.class, INTAKE_NAME);
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
         follower = createFollower(hardwareMap);
@@ -89,6 +94,7 @@ public class Team32514Hardware extends Hardware {
 
     private float flywheelSpeed = 0f;
     private Gamepad oldGamepad;
+
     @Override
     public void teleOpControl(Gamepad gamepad) {
         //Flywheel speed, increase with rb, decrease with lb
@@ -154,6 +160,7 @@ public class Team32514Hardware extends Hardware {
         return servoPos;
     }
 
+    // robot-relative
     private void setTurretAngle(double angle) {
         // same thing but reversed
         angle /= (turretMaxRange / (2*Math.PI));
@@ -225,8 +232,10 @@ public class Team32514Hardware extends Hardware {
             .strafeTicksToInches(0.00112711963);
 
     public static PIDFCoefficients turretPIDFCoefficients = new PIDFCoefficients(1, 0, 0, 0);
+    public static com.qualcomm.robotcore.hardware.PIDFCoefficients flywheelPIDFCoefficients = new com.qualcomm.robotcore.hardware.PIDFCoefficients(200, 0, 5.1, 12.8);
     public static double turretMaxRange = Math.toRadians(300);
     public static Size CAMERA_SIZE = new Size(640, 480);
+
 
     private Follower createFollower(HardwareMap hardwareMap) {
         return new FollowerBuilder(followerConstants, hardwareMap)

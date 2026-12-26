@@ -1,19 +1,15 @@
 package org.firstinspires.ftc.teamcode.teamspecific;
 
 import com.bylazar.configurables.annotations.Configurable;
-import com.pedropathing.control.PIDFCoefficientSupplier;
-import com.pedropathing.control.PIDFCoefficients;
-import com.pedropathing.control.PIDFController;
+import com.pedropathing.drivetrain.Drivetrain;
 import com.pedropathing.follower.Follower;
-import com.pedropathing.ftc.localization.Encoder;
-import com.pedropathing.geometry.Pose;
 import android.util.Size;
-
-import com.pedropathing.follower.FollowerConstants;
-import com.pedropathing.ftc.FollowerBuilder;
-import com.pedropathing.ftc.drivetrains.MecanumConstants;
-import com.pedropathing.ftc.localization.constants.TwoWheelConstants;
-import com.pedropathing.paths.PathConstraints;
+import com.pedropathing.localization.Localizer;
+import com.pedropathing.math.Pose;
+import com.pedropathing.revhub.drivetrains.Mecanum;
+import com.pedropathing.revhub.drivetrains.MecanumConfig;
+import com.pedropathing.tuning.autotune.Procedure;
+import com.pedropathing.utils.Angle;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.*;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
@@ -22,17 +18,18 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
+import org.firstinspires.ftc.teamcode.pedropathing.DummyIMULocalizer;
+import org.firstinspires.ftc.teamcode.pedropathing.procedures.MecanumTuner;
+import org.firstinspires.ftc.teamcode.pedropathing.procedures.Tests;
 import org.firstinspires.ftc.teamcode.vision.Vision;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
 
+import java.util.List;
+
 @Configurable
 public class Team32514Hardware extends Hardware {
-    static {
-        HardwareManager.INSTANCE.registerHardware("Team 32514 Bot", Team32514Hardware::new);
-    }
-
     private static final String TURRET_SERVO_NAME = "turretServo";
     private static final String FLOWER_NAME = " flowerServo";
     private static final String TRANSFER_NAME = "transferServo";
@@ -43,21 +40,16 @@ public class Team32514Hardware extends Hardware {
     private final Follower follower;
     private final Vision vision;
 
-    private PIDFController turretPidController = null;
-    private ServoImplEx turretServo = null;
+    private final ServoImplEx turretServo;
 
     private final DcMotorEx flywheelMotor, backspinMotor, intakeMotor;
 
     public Team32514Hardware(HardwareMap hardwareMap) {
         super(hardwareMap);
 
-        createTurretPidController();
-
-        oldGamepad = new Gamepad();
-
         turretServo = hardwareMap.get(ServoImplEx.class, TURRET_SERVO_NAME);
         // we need the full range of the turret servo
-        turretServo.setPwmRange(new PwmControl.PwmRange(500, 2500));
+        turretServo.setPwmRange(turretServoPWMRange);
 
         flywheelMotor = hardwareMap.get(DcMotorEx.class, FLYWHEEL_NAME);
         flywheelMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, flywheelPIDFCoefficients);
@@ -82,20 +74,12 @@ public class Team32514Hardware extends Hardware {
     {
         intakeMotor.setPower(Math.max(-1, Math.min(1, speed)));
     }
-    public void fire()
-    {
+    public void fire() {
       //TODO control servo blocker
     }
 
-
-
-    private void createTurretPidController()
-    {
-        turretPidController = new PIDFController(PIDFCoefficientSupplier.piecewise(new PIDFCoefficientSupplier.PIDFPiecewiseNode(turretPIDFCoefficients)));
-    }
-
     private float flywheelSpeed = 0f;
-    private Gamepad oldGamepad;
+    private final Gamepad oldGamepad = new Gamepad();
 
     @Override
     public void teleOpControl(Gamepad gamepad) {
@@ -109,8 +93,7 @@ public class Team32514Hardware extends Hardware {
         setIntake(gamepad.left_trigger);
 
         //Fire with rt
-        if(gamepad.right_trigger_pressed && !oldGamepad.right_trigger_pressed)
-        {
+        if(gamepad.right_trigger_pressed && !oldGamepad.right_trigger_pressed) {
             fire();
         }
 
@@ -130,7 +113,7 @@ public class Team32514Hardware extends Hardware {
     public void setTargetTurretHeading(double target) {
         targetTurretHeading = target;
 
-        final double half_range = turretMaxRange / 2;
+        final double half_range = turretServoRange / 2;
 
         if (targetTurretHeading > half_range) {
             targetTurretHeading = half_range;
@@ -146,7 +129,7 @@ public class Team32514Hardware extends Hardware {
         // [0, 1)
         double servoPos = turretServo.getPosition();
 
-        servoPos *= (turretMaxRange / (2*Math.PI));
+        servoPos *= (turretServoRange / (2*Math.PI));
 
         // shift to center
         servoPos = (servoPos - 0.5) * 2;
@@ -165,7 +148,7 @@ public class Team32514Hardware extends Hardware {
     // robot-relative
     private void setTurretAngle(double angle) {
         // same thing but reversed
-        angle /= (turretMaxRange / (2*Math.PI));
+        angle /= (turretServoRange / (2*Math.PI));
         angle /= 60.0/90.0;
         angle /= Math.PI;
         angle = angle / 2 + 0.5;
@@ -177,11 +160,10 @@ public class Team32514Hardware extends Hardware {
     @Override
     protected void doUpdate()
     {
-        turretPidController.updatePosition(readTurretAngle());
-        turretPidController.setTargetPosition(follower.getHeading() - targetTurretHeading);
+        double robotHeading = Angle.normalizeSigned(follower.pose().heading());
+        double targetTurretAngle = targetTurretHeading - robotHeading;
+        setTurretAngle(targetTurretAngle);
 
-        double pos = turretPidController.run();
-        setTurretAngle(pos + readTurretAngle());
 
         follower.update();
     }
@@ -197,54 +179,14 @@ public class Team32514Hardware extends Hardware {
         return 0;
     }
 
-
-    // TODO Add actual constants to replace placeholders (I copy pasted values from Team27964Hardware.java)
-    public static FollowerConstants followerConstants = new FollowerConstants()
-            .mass(9.5);
-
-    // TODO Add actual constants to replace placeholders (I copy pasted values from Team27964Hardware.java)
-    public static PathConstraints pathConstraints = new PathConstraints(0.99, 200, 1.0, 1);
-
-    // TODO Add actual constants to replace placeholders (I copy pasted values from Team27964Hardware.java)
-    public static MecanumConstants driveConstants = new MecanumConstants()
-            .maxPower(1.0)
-            .rightFrontMotorName("motorFR")
-            .rightRearMotorName("motorBR")
-            .leftFrontMotorName("motorFL")
-            .leftRearMotorName("motorBL")
-            .leftFrontMotorDirection(DcMotorSimple.Direction.REVERSE)
-            .leftRearMotorDirection(DcMotorSimple.Direction.REVERSE);
-
-    // TODO Add actual constants to replace placeholders (I copy pasted values from Team27964Hardware.java)
-    public static TwoWheelConstants localizerConstants = new TwoWheelConstants()
-            .forwardEncoder_HardwareMapName("motorBL")
-            .strafeEncoder_HardwareMapName("motorFL")
-            .IMU_HardwareMapName("imu")
-            .IMU_Orientation(
-                    new RevHubOrientationOnRobot(
-                            RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
-                            RevHubOrientationOnRobot.UsbFacingDirection.UP
-                    )
-            )
-            .forwardEncoderDirection(Encoder.FORWARD)
-            .strafeEncoderDirection(Encoder.FORWARD)
-            .forwardPodY(0)
-            .strafePodX(0)
-            .forwardTicksToInches(0.00112711963)
-            .strafeTicksToInches(0.00112711963);
-
-    public static PIDFCoefficients turretPIDFCoefficients = new PIDFCoefficients(1, 0, 0, 0);
-    public static com.qualcomm.robotcore.hardware.PIDFCoefficients flywheelPIDFCoefficients = new com.qualcomm.robotcore.hardware.PIDFCoefficients(200, 0, 5.1, 12.8);
-    public static double turretMaxRange = Math.toRadians(300);
+    public static com.qualcomm.robotcore.hardware.PIDFCoefficients flywheelPIDFCoefficients = new com.qualcomm.robotcore.hardware.PIDFCoefficients(200, 3, 5.1, 12.8);
+    public static double turretServoRange = Math.toRadians(351);
+    public static PwmControl.PwmRange turretServoPWMRange = new PwmControl.PwmRange(525, 2475);
     public static Size CAMERA_SIZE = new Size(640, 480);
 
 
     private Follower createFollower(HardwareMap hardwareMap) {
-        return new FollowerBuilder(followerConstants, hardwareMap)
-                .pathConstraints(pathConstraints)
-                .mecanumDrivetrain(driveConstants)
-                .twoWheelLocalizer(localizerConstants)
-                .build();
+        return new Follower(createLocalizer(hardwareMap), createDrivetrain(hardwareMap), null);
     }
 
     // pull this out since 32514 will eventually have a limelight
@@ -286,6 +228,40 @@ public class Team32514Hardware extends Hardware {
 
     @Override
     public Pose getLauncherPose() {
-        return new Pose(); // TODO add real mounting pose
+        return null;
+    }
+
+
+    public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
+        c.frontLeftName.set("motorFL");
+        c.frontRightName.set("motorFR");
+        c.backLeftName.set("motorBL");
+        c.backRightName.set("motorBR");
+        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.manualBrakeMode.set(true);
+    });
+
+    private static Drivetrain createDrivetrain(HardwareMap hardwareMap) {
+        return new Mecanum(hardwareMap, drivetrainConfig);
+    }
+
+    private static Localizer createLocalizer(HardwareMap hardwareMap) {
+        return new DummyIMULocalizer(hardwareMap, "imu", new RevHubOrientationOnRobot(
+                RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP
+        ));
+    }
+
+
+    private static final List<Procedure> tuners = List.of(
+            new MecanumTuner(),
+            new Tests(Team32514Hardware::createDrivetrain, Team32514Hardware::createLocalizer, null)
+    );
+
+    static {
+        HardwareManager.INSTANCE.registerHardware("Team 32514 Bot", Team32514Hardware::new, tuners);
     }
 }

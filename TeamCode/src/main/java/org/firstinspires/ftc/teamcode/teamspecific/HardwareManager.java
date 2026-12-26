@@ -1,11 +1,14 @@
 package org.firstinspires.ftc.teamcode.teamspecific;
 
+import com.pedropathing.tuning.autotune.Procedure;
+import com.pedropathing.tuning.autotune.TunerRegistrar;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
@@ -20,9 +23,14 @@ public enum HardwareManager {
         Hardware create(HardwareMap hardwareMap);
     }
 
-    private final TreeMap<String, HardwareFactory> hardwareTypes = new TreeMap<>();
+    private static class RegisteredHardware {
+        public HardwareFactory factory;
+        public List<Procedure> tuners;
+    }
 
-    private HardwareFactory selectedHardware = null;
+    private final TreeMap<String, RegisteredHardware> hardwareTypes = new TreeMap<>();
+
+    private RegisteredHardware selectedHardware = null;
 
     public boolean hasSelectedHardware() {
         return selectedHardware != null;
@@ -36,12 +44,32 @@ public enum HardwareManager {
         }
     }
 
-    public void registerHardware(String name, HardwareFactory factory) {
+    public void registerHardware(String name, HardwareFactory factory, List<Procedure> tuners) {
         if (hardwareTypes.containsKey(name)) {
             throw new IllegalStateException("Hardware already registered: " + name);
         }
 
-        hardwareTypes.put(name, factory);
+        RegisteredHardware hardware = new RegisteredHardware();
+        hardware.factory = factory;
+        hardware.tuners = tuners;
+
+        hardwareTypes.put(name, hardware);
+    }
+
+    public void selectHardware(String name) {
+        if (!hardwareTypes.containsKey(name)) {
+            throw new IllegalArgumentException("Hardware with name '" + name + "' not found!");
+        }
+
+        selectedHardware = hardwareTypes.get(name);
+
+        // Register the tuners
+
+        TunerRegistrar.deregisterAll();
+
+        for (Procedure tuner : selectedHardware.tuners) {
+            TunerRegistrar.register("", tuner);
+        }
     }
 
     public void selectHardwareGamepad(Gamepad gamepad, Telemetry telemetry, Supplier<Boolean> isActive) {
@@ -80,7 +108,7 @@ public enum HardwareManager {
 
             if (gamepad.rightBumperWasPressed()) {
                 assert hardwareTypes.containsKey(entry);
-                selectedHardware = hardwareTypes.get(entry);
+                selectHardware(entry);
                 break;
             }
         }
@@ -96,16 +124,15 @@ public enum HardwareManager {
     public Hardware createHardware(HardwareMap hardwareMap) {
         if (!hasSelectedHardware()) {
             if (hardwareTypes.size() == 1) {
-                Map.Entry<String, HardwareFactory> firstEntry = hardwareTypes.firstEntry();
+                Map.Entry<String, RegisteredHardware> firstEntry = hardwareTypes.firstEntry();
                 assert firstEntry != null;
 
-                selectedHardware = firstEntry.getValue();
-                assert hasSelectedHardware();
+                selectHardware(firstEntry.getKey());
             } else {
                 throw new IllegalStateException("Hardware not selected!");
             }
         }
 
-        return selectedHardware.create(hardwareMap);
+        return selectedHardware.factory.create(hardwareMap);
     }
 }

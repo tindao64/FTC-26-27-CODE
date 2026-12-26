@@ -5,7 +5,7 @@ import static org.firstinspires.ftc.teamcode.Utilities.sub;
 
 import android.graphics.Color;
 import com.pedropathing.follower.Follower;
-import com.pedropathing.geometry.Pose;
+import com.pedropathing.math.Pose;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -110,7 +110,7 @@ public abstract class Hardware {
 
     private List<LynxModule> allHubs;
 
-    private final void updateBulkReading() {
+    private void updateBulkReading() {
         for (LynxModule hub : allHubs) {
             hub.clearBulkCache();
         }

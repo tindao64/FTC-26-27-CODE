@@ -1,7 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
-import com.pedropathing.geometry.Pose;
+import com.pedropathing.math.Pose;
 import com.pedropathing.math.Vector;
+import com.pedropathing.math.Vector2D;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
@@ -36,20 +37,23 @@ public class Utilities {
         return new YawPitchRollAngles(AngleUnit.DEGREES, a.getYaw(AngleUnit.DEGREES) - b.getYaw(AngleUnit.DEGREES), a.getPitch(AngleUnit.DEGREES) - b.getPitch(AngleUnit.DEGREES), a.getRoll(AngleUnit.DEGREES) - b.getRoll(AngleUnit.DEGREES), Math.max(a.getAcquisitionTime(), b.getAcquisitionTime()));
     }
 
+    @Deprecated
     public static Pose sub(Pose a, Pose b) {
-        return new Pose(a.getX() - b.getX(), a.getY() - b.getY(), a.getHeading() - b.getHeading(), a.getCoordinateSystem());
+        return a.minus(b);
     }
 
+    @Deprecated
     public static Pose add(Pose a, Pose b) {
-        return new Pose(a.getX() + b.getX(), a.getY() + b.getY(), a.getHeading() + b.getHeading(), a.getCoordinateSystem());
+        return a.plus(b);
     }
 
-    public static Vector poseToVector(Pose p) {
-        return new Vector(p.getX(), p.getY());
+    @Deprecated
+    public static Vector2D poseToVector(Pose p) {
+        return p.toVector2D();
     }
 
-    public static Pose vectorToPose(Vector v) {
-        return new Pose(v.getXComponent(), v.getYComponent());
+    public static Pose vectorToPose(Vector2D v) {
+        return v.toPose();
     }
 
     public static Pose pose3DToPose(Pose3D pose) {
@@ -58,7 +62,7 @@ public class Utilities {
     }
     public static Pose3D poseToPose3D(Pose p)
     {
-        return new Pose3D(new Position(DistanceUnit.INCH, p.getX(), 0, p.getY(), 0), new YawPitchRollAngles(AngleUnit.RADIANS, p.getHeading(), 0, 0, 0));
+        return new Pose3D(new Position(DistanceUnit.INCH, p.x(), 0, p.y(), 0), new YawPitchRollAngles(AngleUnit.RADIANS, p.heading(), 0, 0, 0));
     }
     public static Pose3D aprilTagPoseFtcToPose3D(AprilTagPoseFtc ftcpose)
     {

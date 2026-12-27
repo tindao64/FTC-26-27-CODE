@@ -53,8 +53,8 @@ public abstract class Hardware {
     protected abstract void doUpdate();
 
 
-    public abstract void setFlywheel(float speed);
-    public abstract void setIntake(float speed);
+    public abstract void setFlywheel(double speed);
+    public abstract void setIntake(double speed);
     public abstract void fire(); //Can either set servo blocker or set the flywheel speed directly depending on team
     // converts a camera-relative pose to a robot-relative pose
     public Pose3D normalizeCameraPose(Pose3D p) {

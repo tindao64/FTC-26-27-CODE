@@ -58,10 +58,14 @@ public class Team32514Hardware extends Hardware {
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
         transferServo = hardwareMap.get(Servo.class, "transferServo");
-        setBlocker(true);
 
         follower = createFollower(hardwareMap);
         vision = createVision(hardwareMap);
+
+
+
+        setBlocker(true);
+        setTurretAngle(0);
     }
 
     @Override
@@ -109,21 +113,25 @@ public class Team32514Hardware extends Hardware {
     public static double targetTurretHeading = 0f; //Field Relative, Radians
 
     public void setTargetTurretHeading(double target) {
+        double turretRange = turretServoRange * 60.0/90.0;
+
+        double halfRange = turretRange / 2;
+
+        if (target > halfRange) {
+            target = halfRange;
+        }
+
+        if (target < -halfRange) {
+            target = -halfRange;
+        }
+
         targetTurretHeading = target;
-
-        final double half_range = turretServoRange / 2;
-
-        if (targetTurretHeading > half_range) {
-            targetTurretHeading = half_range;
-        }
-
-        if (targetTurretHeading < -half_range) {
-            targetTurretHeading = -half_range;
-        }
     }
 
     // in robot-relative radians, with zero radians meaning forward, and positive = counterclockwise
     private double readTurretAngle() {
+        // TODO read ADC pin
+
         // [0, 1)
         double servoPos = turretServo.getPosition();
 

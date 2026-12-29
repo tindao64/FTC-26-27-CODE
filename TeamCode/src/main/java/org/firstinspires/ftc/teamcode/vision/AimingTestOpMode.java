@@ -16,10 +16,16 @@ import org.firstinspires.ftc.teamcode.teamspecific.HardwareManager;
 @Autonomous(name = "AimingTestOpMode")
 public class AimingTestOpMode extends LinearOpMode {
     HiveAiming aimer;
+    String flywheelName = "FlywheelMot";
+    DcMotor flyWheel;
+    boolean useFlywheel = false;
 
     @Override
     public void runOpMode() throws InterruptedException {
         waitForStart();
+        if (useFlywheel)
+            flyWheel = hardwareMap.get(DcMotor.class, flywheelName);
+
 
         Hardware hardware = HardwareManager.INSTANCE.createHardware(hardwareMap);
         Follower follower = hardware.getFollower();
@@ -54,7 +60,7 @@ public class AimingTestOpMode extends LinearOpMode {
         }
         hardware.fire();
 
-        sleep(1500);
+            sleep(1500);
 
         hardware.setFlywheel(0f);
 

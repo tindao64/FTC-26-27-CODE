@@ -1,9 +1,12 @@
 package org.firstinspires.ftc.teamcode.vision;
 
+import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.BezierLine;
 import com.pedropathing.geometry.Pose;
+import com.pedropathing.paths.Path;
 import com.pedropathing.paths.PathChain;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
 import org.firstinspires.ftc.teamcode.pedropathing.FollowerLinearOpMode;
@@ -11,22 +14,21 @@ import org.firstinspires.ftc.teamcode.teamspecific.Hardware;
 import org.firstinspires.ftc.teamcode.teamspecific.HardwareManager;
 
 @Autonomous(name = "AimingTestOpMode")
-public class AimingTestOpMode extends FollowerLinearOpMode {
+public class AimingTestOpMode extends LinearOpMode {
     HiveAiming aimer;
-    String flywheelName = "FlywheelMot";
-    DcMotor flyWheel;
-    boolean useFlywheel = false;
 
     @Override
     public void runOpMode() throws InterruptedException {
         waitForStart();
-        if (useFlywheel)
-            flyWheel = hardwareMap.get(DcMotor.class, flywheelName);
-        initFollowerOpMode();
 
-        follower.setStartingPose(new Pose(36, 60, Math.toRadians(90))); //Placeholder starting pose
-        Hardware hardware = HardwareManager.INSTANCE.getHardware();
-        aimer = new HiveAiming(hardware,hardware.createVision(hardwareMap),follower);
+        Hardware hardware = HardwareManager.INSTANCE.createHardware(hardwareMap);
+        Follower follower = hardware.getFollower();
+        follower.setStartingPose(new Pose(36, 60, Math.toRadians(90)));
+        aimer = new HiveAiming(hardware, hardware.getVision(), follower);
+
+        // flywheel always spin
+
+        hardware.setFlywheel(1.0f);
 
         Pose shootPose = aimer.getShootingPose();
         Pose robotPose = follower.getPose();
@@ -38,15 +40,11 @@ public class AimingTestOpMode extends FollowerLinearOpMode {
             telemetry.addLine("Target Pose: " + shootPose.getAsVector() + ", Robot Pose: " + robotPose.getAsVector());
             telemetry.update();
             //Go to shooting pose
-            PathChain chain = follower.pathBuilder()
-                    .addPath(new BezierLine(robotPose,shootPose))
-                    .build();
-            follower.followPath(chain);
+            follower.followPath(new Path(new BezierLine(robotPose, shootPose)));
             //Wait until arrived
             while(follower.isBusy())
             {
-                updateFollower();
-                sleep(50);
+                follower.update();
             }
             telemetry.addLine("Arrived!");
             telemetry.update();
@@ -54,20 +52,12 @@ public class AimingTestOpMode extends FollowerLinearOpMode {
             shootPose = aimer.getShootingPose();
             robotPose = follower.getPose();
         }
-        telemetry.addLine("Aimed Successfully!");
-        telemetry.update();
-        if (useFlywheel) {
-            //Aimed successfully
-            flyWheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            flyWheel.setPower(1f); // FIRRRREEEEE MAX SPEED
+        hardware.fire();
 
-            telemetry.addLine("Firing..");
-            telemetry.update();
+        sleep(1500);
 
-            sleep(1500);
+        hardware.setFlywheel(0f);
 
-            flyWheel.setPower(0f);
-        }
         telemetry.addLine("Done!");
         telemetry.update();
 

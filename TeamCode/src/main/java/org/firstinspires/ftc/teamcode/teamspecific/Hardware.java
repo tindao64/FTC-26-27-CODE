@@ -5,7 +5,7 @@ import static org.firstinspires.ftc.teamcode.Utilities.sub;
 
 import android.graphics.Color;
 import com.pedropathing.follower.Follower;
-import com.pedropathing.geometry.Pose;
+import com.pedropathing.math.Pose;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -53,8 +53,8 @@ public abstract class Hardware {
     protected abstract void doUpdate();
 
 
-    public abstract void setFlywheel(float speed);
-    public abstract void setIntake(float speed);
+    public abstract void setFlywheel(double speed);
+    public abstract void setIntake(double speed);
     public abstract void fire(); //Can either set servo blocker or set the flywheel speed directly depending on team
     // converts a camera-relative pose to a robot-relative pose
     public Pose3D normalizeCameraPose(Pose3D p) {
@@ -110,7 +110,7 @@ public abstract class Hardware {
 
     private List<LynxModule> allHubs;
 
-    private final void updateBulkReading() {
+    private void updateBulkReading() {
         for (LynxModule hub : allHubs) {
             hub.clearBulkCache();
         }

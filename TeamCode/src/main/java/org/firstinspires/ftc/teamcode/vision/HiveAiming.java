@@ -1,8 +1,9 @@
 package org.firstinspires.ftc.teamcode.vision;
 
 import com.pedropathing.follower.Follower;
-import com.pedropathing.geometry.Pose;
-import com.pedropathing.math.Vector;
+import com.pedropathing.math.Pose;
+import com.pedropathing.math.Vector2D;
+import com.pedropathing.utils.Angle;
 import org.firstinspires.ftc.robotcore.external.navigation.*;
 import org.firstinspires.ftc.teamcode.GameState;
 import org.firstinspires.ftc.teamcode.teamspecific.Hardware;
@@ -20,13 +21,14 @@ public class HiveAiming {
         Team
     }
 
-    private Hardware hardware;
-    private Vision vision;
-    private Follower follower;
-    public HiveAiming(Hardware hardware, Vision vision, Follower follower) {
+    private final Hardware hardware;
+    private final Vision vision;
+    private final Follower follower;
+
+    public HiveAiming(Hardware hardware) {
         this.hardware = hardware;
-        this.vision = vision;
-        this.follower = follower;
+        this.vision = hardware.getVision();
+        this.follower = hardware.getFollower();
     }
 
     // Get goal pose in field space(global space)
@@ -34,7 +36,8 @@ public class HiveAiming {
         GoalSide side = GoalSide.Audience; //Take a 50/50, it'll see an april tag then anyway
         ArrayList<AprilTagDetection> detections = vision.aprilTagProcessor.getDetections();
         AprilTagDetection detection = null;
-        Pose3D robotpose3d = poseToPose3D(follower.getPose());
+        Pose3D robotpose3d = poseToPose3D(follower.pose());
+
         for (AprilTagDetection d : detections) {
             //Is goal, not single tag and either detection is null or it is more scorable.
             if (d instanceof AprilTagClusterDetection && ((AprilTagClusterDetection) d).metadata.name.charAt(0) == GameState.INSTANCE.teamColor.name().charAt(0)) {
@@ -61,36 +64,36 @@ public class HiveAiming {
 
 
     //return the target position of the robot in order to score
+    // field relative
     public Pose getShootingPose() {
         float arcLength = hardware.getLaunchArcLength();
         Pose goalPose = pose3DToPose(getGoalPose());
         //Center of arc
-        Vector circleCenter = poseToVector(goalPose);
-        Vector robotPose = follower.getPose().getAsVector();
-        Vector goalToRobot = robotPose.minus(circleCenter);
-        goalToRobot = goalToRobot.normalize();
-        double angle = Math.atan2(goalToRobot.getYComponent(), goalToRobot.getXComponent());
-        double goalHeading = goalPose.getHeading();
-        double goalThresh = goalHeading + Math.PI;
-        goalThresh %= Math.PI * 2;
+        Vector2D circleCenter = goalPose.toVector2D();
+        Vector2D robotPose = follower.pose().toVector2D();
+        Vector2D goalToRobot = robotPose.minus(circleCenter);
+
+        goalToRobot = goalToRobot.normalized();
+        double angle = Math.atan2(goalToRobot.y(), goalToRobot.x());
+        double goalHeading = goalPose.heading();
+
+        double goalThresh = Angle.normalize(goalHeading + Math.PI);
+
         if (Math.abs(angle - goalHeading) < arcLength) {
             //Within arc, just roll with it
             Pose p = vectorToPose(circleCenter.plus(goalToRobot).times(hardware.getLaunchRadius()));
-            p = p.setHeading((angle + Math.PI) % 2 * Math.PI);
-            return p;
+            return p.withHeading((angle + Math.PI) % 2 * Math.PI);
         } else {
             //Not within arc, clamp it
             double clampedAngle = angle < goalThresh ? arcLength : -arcLength;
             double y = Math.sin(clampedAngle);
             double x = Math.cos(clampedAngle);
-            Vector v = new Vector(x, y);
+            Vector2D v = Vector2D.cartesian(x, y);
+
             Pose p = vectorToPose(circleCenter.plus(v.times(hardware.getLaunchRadius())));
             double direction = clampedAngle + Math.PI;
-            p = p.setHeading(direction);
-            return p;
+
+            return p.withHeading(direction);
         }
-
     }
-
-
 }

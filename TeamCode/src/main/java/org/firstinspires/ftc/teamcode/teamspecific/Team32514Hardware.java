@@ -29,10 +29,9 @@ import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
 
 import java.util.List;
 
+// removed several repeated methods
 @Configurable
-public class Team32514Hardware extends Hardware {
-    private final Follower follower;
-    private final Vision vision;
+public class Team32514Hardware extends HardwareCombined {
 
     private final ServoImplEx turretServo;
 
@@ -58,11 +57,6 @@ public class Team32514Hardware extends Hardware {
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
         transferServo = hardwareMap.get(Servo.class, "transferServo");
-
-        follower = createFollower(hardwareMap);
-        vision = createVision(hardwareMap);
-
-
 
         setBlocker(true);
         setTurretAngle(0);
@@ -177,53 +171,10 @@ public class Team32514Hardware extends Hardware {
         follower.update();
     }
 
-    // TODO
-    @Override
-    public float getLaunchRadius() {
-        return 0;
-    }
-
-    @Override
-    public float getLaunchArcLength() {
-        return 0;
-    }
-
     public static com.qualcomm.robotcore.hardware.PIDFCoefficients flywheelPIDFCoefficients = new com.qualcomm.robotcore.hardware.PIDFCoefficients(200, 3, 5.1, 12.8);
     public static double turretServoRange = Math.toRadians(351);
     public static PwmControl.PwmRange turretServoPWMRange = new PwmControl.PwmRange(525, 2475);
-    public static Size CAMERA_SIZE = new Size(640, 480);
 
-
-    private Follower createFollower(HardwareMap hardwareMap) {
-        return new Follower(createLocalizer(hardwareMap), createDrivetrain(hardwareMap), null);
-    }
-
-    // pull this out since 32514 will eventually have a limelight
-    private Vision createVision(HardwareMap hardwareMap) {
-        ColorBlobLocatorProcessor colorBlobLocatorProcessor = createBlobProcessor();
-        AprilTagProcessor aprilTagProcessor = new AprilTagProcessor.Builder()
-                .build();
-
-        VisionPortal portal = new VisionPortal.Builder()
-                .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
-                .setCameraResolution(CAMERA_SIZE)
-                .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
-                .addProcessors(colorBlobLocatorProcessor, aprilTagProcessor)
-                .build();
-
-
-        return new Vision(portal, colorBlobLocatorProcessor, aprilTagProcessor, CAMERA_SIZE);
-    }
-
-    @Override
-    public Follower getFollower() {
-        return follower;
-    }
-
-    @Override
-    public Vision getVision() {
-        return vision;
-    }
 
     // TODO Add real offset values for team 32514 as well
     @Override
@@ -239,31 +190,6 @@ public class Team32514Hardware extends Hardware {
     public Pose getLauncherPose() {
         return null;
     }
-
-
-    public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
-        c.frontLeftName.set("motorFL");
-        c.frontRightName.set("motorFR");
-        c.backLeftName.set("motorBL");
-        c.backRightName.set("motorBR");
-        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
-        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
-        c.manualBrakeMode.set(true);
-    });
-
-    private static Drivetrain createDrivetrain(HardwareMap hardwareMap) {
-        return new Mecanum(hardwareMap, drivetrainConfig);
-    }
-
-    private static Localizer createLocalizer(HardwareMap hardwareMap) {
-        return new DummyIMULocalizer(hardwareMap, "imu", new RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
-                RevHubOrientationOnRobot.UsbFacingDirection.UP
-        ));
-    }
-
 
     private static final List<Procedure> tuners = List.of(
             new MecanumTuner(),

@@ -15,8 +15,8 @@ public class Utilities {
     }
 
     public static Position add(Position a, Position b) {
-        Position unitadjustedb = b.toUnit(a.unit);
-        return new Position(a.unit, a.x + unitadjustedb.x, a.y + unitadjustedb.y, a.z + unitadjustedb.z, Math.max(a.acquisitionTime, b.acquisitionTime));
+        Position adjustedB = b.toUnit(a.unit);
+        return new Position(a.unit, a.x + adjustedB.x, a.y + adjustedB.y, a.z + adjustedB.z, Math.max(a.acquisitionTime, b.acquisitionTime));
     }
 
     public static YawPitchRollAngles add(YawPitchRollAngles a, YawPitchRollAngles b) {
@@ -28,8 +28,8 @@ public class Utilities {
     }
 
     public static Position sub(Position a, Position b) {
-        Position unitadjustedb = b.toUnit(a.unit);
-        return new Position(a.unit, a.x - unitadjustedb.x, a.y - unitadjustedb.y, a.z - unitadjustedb.z, Math.max(a.acquisitionTime, b.acquisitionTime));
+        Position adjustedB = b.toUnit(a.unit);
+        return new Position(a.unit, a.x - adjustedB.x, a.y - adjustedB.y, a.z - adjustedB.z, Math.max(a.acquisitionTime, b.acquisitionTime));
     }
 
     public static YawPitchRollAngles sub(YawPitchRollAngles a, YawPitchRollAngles b) {
@@ -37,11 +37,11 @@ public class Utilities {
     }
 
     public static Pose sub(Pose a, Pose b) {
-        return new Pose(a.getX() - b.getX(), a.getY() - b.getY(), a.getHeading() - b.getHeading());
+        return new Pose(a.getX() - b.getX(), a.getY() - b.getY(), a.getHeading() - b.getHeading(), a.getCoordinateSystem());
     }
 
     public static Pose add(Pose a, Pose b) {
-        return new Pose(a.getX() + b.getX(), a.getY() + b.getY(), a.getHeading() + b.getHeading());
+        return new Pose(a.getX() + b.getX(), a.getY() + b.getY(), a.getHeading() + b.getHeading(), a.getCoordinateSystem());
     }
 
     public static Vector poseToVector(Pose p) {

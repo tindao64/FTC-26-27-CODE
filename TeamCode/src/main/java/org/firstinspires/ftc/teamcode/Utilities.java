@@ -52,6 +52,7 @@ public class Utilities {
         return p.toVector2D();
     }
 
+    @Deprecated
     public static Pose vectorToPose(Vector2D v) {
         return v.toPose();
     }

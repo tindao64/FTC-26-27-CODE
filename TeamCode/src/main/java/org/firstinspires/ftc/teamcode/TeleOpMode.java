@@ -1,11 +1,13 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.teamspecific.Hardware;
 import org.firstinspires.ftc.teamcode.teamspecific.HardwareManager;
 
+@Configurable
 @TeleOp(name="TeleOp OpMode")
 public class TeleOpMode extends LinearOpMode {
     public static double FLYWHEEL_SPEED_CHANGE = 0.1;

@@ -64,7 +64,7 @@ public class HiveAiming {
 
 
     //return the target position of the robot in order to score
-    // field relative??
+    // field relative
     public Pose getShootingPose() {
         float arcLength = hardware.getLaunchArcLength();
         Pose goalPose = pose3DToPose(getGoalPose());

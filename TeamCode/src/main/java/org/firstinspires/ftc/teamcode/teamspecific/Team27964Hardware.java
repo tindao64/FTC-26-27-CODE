@@ -18,6 +18,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.*;
+import org.firstinspires.ftc.teamcode.vision.BallDetectionProcessor;
 import org.firstinspires.ftc.teamcode.vision.Vision;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
@@ -131,8 +132,11 @@ class Team27964Hardware extends Hardware {
 
     // TODO Add real offset values for team 27964
     @Override
-    public Pose getLauncherPose() {
-        return new Pose();
+    public Pose3D getLauncherMountingPose() {
+        return new Pose3D(
+                new Position(DistanceUnit.CM, 0, 0, 10, 0),
+                new YawPitchRollAngles(AngleUnit.DEGREES, 0, 0, 0, 0)
+        );
     }
 
     // TODO Add real radius for team 27964
@@ -160,12 +164,17 @@ class Team27964Hardware extends Hardware {
     public Vision createVision(HardwareMap hardwareMap) {
         ColorBlobLocatorProcessor colorBlobProcessor = createBlobProcessor();
         AprilTagProcessor aprilTagProcessor = createAprilTagProcessor();
+        BallDetectionProcessor ballDetectionProcessor = new BallDetectionProcessor.Builder()
+                .setBlobProcessor(colorBlobProcessor)
+                .setCameraPos(getCameraMountingPose())
+                .build();
+
         VisionPortal visionPortal = new VisionPortal.Builder()
                 .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
                 .setCameraResolution(CAMERA_SIZE)
                 .addProcessors(colorBlobProcessor, aprilTagProcessor)
                 .build();
 
-        return new Vision(visionPortal, colorBlobProcessor, aprilTagProcessor, CAMERA_SIZE);
+        return new Vision(visionPortal, colorBlobProcessor, aprilTagProcessor, ballDetectionProcessor, CAMERA_SIZE);
     }
 }

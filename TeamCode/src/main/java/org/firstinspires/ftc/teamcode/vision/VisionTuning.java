@@ -6,6 +6,8 @@ import com.bylazar.telemetry.PanelsTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.teamspecific.Hardware;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
+import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.teamcode.teamspecific.HardwareManager;
 import org.firstinspires.ftc.vision.opencv.Circle;
 import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
@@ -43,6 +45,11 @@ public class VisionTuning extends LinearOpMode {
                 Point center = vision.normalizeCoordinates(blob.getCircle().getCenter());
 
                 telemetry.addLine("Blob: centerX=" + center.x + "\tcenterY=" + center.y + "\tradius=" + blobCircle.getRadius());
+            }
+
+            for (Pose3D ball : vision.ballDetectionProcessor.getBalls()) {
+                Position position = ball.getPosition();
+                telemetry.addLine("Ball: X=" + position.x + " Y=" + position.y + " Z=" + position.z);
             }
 
             telemetry.update();

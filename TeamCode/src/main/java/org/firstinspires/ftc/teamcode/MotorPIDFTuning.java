@@ -4,54 +4,98 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.configurables.annotations.IgnoreConfigurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
-import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
+import java.util.List;
+
+
 @Configurable
-@TeleOp(name = "Motor PIDF Tuning", group = "Tuning")
-public class MotorPIDFTuning extends OpMode {
-    static final String MOTOR = "motorFR";
-    TelemetryManager telemetryM = PanelsTelemetry.INSTANCE.getTelemetry();
-    DcMotorEx motor;
+@TeleOp(name = "Motor PIDF Tuning")
+public class MotorPIDFTuning extends LinearOpMode {
+    private static final TelemetryManager telemetryM = PanelsTelemetry.INSTANCE.getTelemetry();
 
-    public static PIDFCoefficients coefficients = new PIDFCoefficients(0.0, 0.0, 0.0, 0.0);
+    public static class MotorPIDFTuner {
+        @IgnoreConfigurable
+        DcMotorEx motor;
+        @IgnoreConfigurable
+        String name;
 
-    public static double targetVelocity = 0.0;
+        public PIDFCoefficients coefficients = new PIDFCoefficients(0.0, 0.0, 0.0, 0.0);
 
-    @Override
-    public void init() {
-        motor =  hardwareMap.get(DcMotorEx.class, MOTOR);
+        public double targetVelocityRpm = 0.0;
 
-        motor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
-        motor.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, coefficients);
-        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        // change detection
+        @IgnoreConfigurable
+        private PIDFCoefficients prevCoefficients = new PIDFCoefficients();
+
+        @IgnoreConfigurable
+        private double prevVelocity = 0.0;
+
+        public MotorPIDFTuner(String name) {
+            this.name = name;
+        }
+
+        public void init(HardwareMap hardwareMap) {
+            motor = hardwareMap.get(DcMotorEx.class, name);
+            motor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+            motor.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, coefficients);
+            motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        }
+
+        public void update() {
+            if (coefficients.p != prevCoefficients.p
+                || coefficients.i != prevCoefficients.i
+                || coefficients.d != prevCoefficients.d
+                || coefficients.f != prevCoefficients.f) {
+                prevCoefficients.p = coefficients.p;
+                prevCoefficients.i = coefficients.i;
+                prevCoefficients.d = coefficients.d;
+                prevCoefficients.f = coefficients.f;
+
+                motor.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, coefficients);
+            }
+
+            if (targetVelocityRpm != prevVelocity) {
+                prevVelocity = targetVelocityRpm;
+
+                motor.setVelocity(targetVelocityRpm * 6, AngleUnit.DEGREES);
+            }
+
+
+            double currentVelocityRpm = motor.getVelocity(AngleUnit.DEGREES) / 6;
+            telemetryM.addData(name + " error", targetVelocityRpm - currentVelocityRpm);
+        }
     }
 
+
+
+    public static MotorPIDFTuner intake = new MotorPIDFTuner("intakeMotor");
+    public static MotorPIDFTuner flywheel = new MotorPIDFTuner("flywheelMotor");
+    public static MotorPIDFTuner backspin = new MotorPIDFTuner("backspinMotor");
+    public static List<MotorPIDFTuner> motors = List.of(intake, flywheel, backspin);
+
+
     @Override
-    public void loop() {
-        motor.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, coefficients);
-
-        if (gamepad1.dpadUpWasPressed()) {
-            targetVelocity += 30;
+    public void runOpMode() {
+        for (MotorPIDFTuner motorPIDFTuner : motors) {
+            motorPIDFTuner.init(hardwareMap);
         }
 
-        if (gamepad1.dpadDownWasPressed()) {
-            targetVelocity -= 30;
+        waitForStart();
+
+        while (opModeIsActive()) {
+            for (MotorPIDFTuner motorPIDFTuner : motors) {
+                motorPIDFTuner.update();
+            }
+
+            telemetryM.update(telemetry);
         }
-
-        motor.setVelocity(targetVelocity * 6, AngleUnit.DEGREES);
-
-        telemetryM.addData("Target Velocity", targetVelocity);
-
-        double currentVelocity = motor.getVelocity(AngleUnit.DEGREES) / 6;
-        telemetryM.addData("Current Velocity", currentVelocity);
-        telemetryM.addData("Error", targetVelocity - currentVelocity);
-
-        telemetryM.update();
-        telemetry.update();
     }
 }

@@ -12,6 +12,9 @@ import com.pedropathing.tuning.autotune.Procedure;
 import com.pedropathing.utils.Angle;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.*;
+import com.qualcomm.robotcore.hardware.configuration.ServoFlavor;
+import com.qualcomm.robotcore.hardware.configuration.annotations.DeviceProperties;
+import com.qualcomm.robotcore.hardware.configuration.annotations.ServoType;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -40,22 +43,35 @@ public class Team32514Hardware extends Hardware {
 
     private final DcMotorEx flywheelMotor, backspinMotor, intakeMotor;
 
+    @ServoType(
+            flavor = ServoFlavor.STANDARD,
+            usPulseLower = 525,
+            usPulseUpper = 2475
+    )
+    @DeviceProperties(
+            name = "32514 Turret Servo",
+            xmlTag = "TurretServo32514"
+    )
+    public interface TurretServo {
+    }
+
     public Team32514Hardware(HardwareMap hardwareMap) {
         super(hardwareMap);
 
         turretServo = hardwareMap.get(ServoImplEx.class, "turretServo");
-        // we need the full range of the turret servo
-        turretServo.setPwmRange(turretServoPWMRange);
 
         flywheelMotor = hardwareMap.get(DcMotorEx.class, "flywheelMotor");
-        flywheelMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, flywheelPIDFCoefficients);
+        flywheelMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(100, 3, 0, 12.8));
+        flywheelMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         flywheelMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         backspinMotor = hardwareMap.get(DcMotorEx.class, "backspinMotor");
-        backspinMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        backspinMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(1, 3, 0, 15.2));
+        backspinMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
-        intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        intakeMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(10, 3, 0, 14));
+        intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         transferServo = hardwareMap.get(Servo.class, "transferServo");
 
@@ -188,9 +204,7 @@ public class Team32514Hardware extends Hardware {
         return 0;
     }
 
-    public static com.qualcomm.robotcore.hardware.PIDFCoefficients flywheelPIDFCoefficients = new com.qualcomm.robotcore.hardware.PIDFCoefficients(200, 3, 5.1, 12.8);
     public static double turretServoRange = Math.toRadians(351);
-    public static PwmControl.PwmRange turretServoPWMRange = new PwmControl.PwmRange(525, 2475);
     public static Size CAMERA_SIZE = new Size(640, 480);
 
 

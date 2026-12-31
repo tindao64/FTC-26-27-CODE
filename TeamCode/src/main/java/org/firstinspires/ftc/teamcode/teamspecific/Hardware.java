@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.teamspecific;
 
 import static org.firstinspires.ftc.teamcode.Utilities.sub;
 
-import android.graphics.Color;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.hardware.lynx.LynxModule;
@@ -11,10 +10,6 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.teamcode.vision.Vision;
-import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
-import org.firstinspires.ftc.vision.opencv.ColorRange;
-import org.firstinspires.ftc.vision.opencv.ColorSpace;
-import org.opencv.core.Scalar;
 
 import java.util.List;
 
@@ -43,8 +38,6 @@ public abstract class Hardware {
 
 
     // call this thing in a loop!
-    //TODO pull in bulk reading and follower.update out of the (very clunky) FollowerLinearOpMode
-    // and put it in here
     public final void update() {
         updateBulkReading();
         doUpdate();
@@ -71,38 +64,6 @@ public abstract class Hardware {
 
 
 
-    // Note i put this here since both teams have the same ball detection camera.
-    // should probably move somewhere better
-    protected ColorBlobLocatorProcessor createBlobProcessor() {
-        ColorBlobLocatorProcessor colorBlobProcessor = new ColorBlobLocatorProcessor.Builder()
-                .setTargetColorRange(
-                        new ColorRange(
-                                ColorSpace.HSV,
-                                new Scalar(25, 100, 100),   // HSV Low
-                                new Scalar(35, 255, 255)    // HSV High
-                        )
-                )
-                .setContourMode(ColorBlobLocatorProcessor.ContourMode.EXTERNAL_ONLY)
-                .setDrawContours(true)
-                .setBoxFitColor(0)
-                .setCircleFitColor(Color.rgb(0, 255, 0))
-                .setBlurSize(5)
-                .setDilateSize(15)
-                .setErodeSize(15)
-                .setMorphOperationType(ColorBlobLocatorProcessor.MorphOperationType.CLOSING)
-                .build();
-
-        // TODO!!: Lazy application of blob filters only on request. Benchmark?
-
-        // Removes small or enormous blobs
-        colorBlobProcessor.addFilter(new ColorBlobLocatorProcessor.BlobFilter(
-                ColorBlobLocatorProcessor.BlobCriteria.BY_CONTOUR_AREA,
-                50,
-                20000
-        ));
-
-        return colorBlobProcessor;
-    }
 
     //Meters from the launcher to the goal in order to score
     public abstract float getLaunchRadius();

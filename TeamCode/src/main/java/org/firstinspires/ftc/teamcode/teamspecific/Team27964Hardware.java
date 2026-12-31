@@ -105,7 +105,9 @@ public class Team27964Hardware extends HardwareCombined {
 
 
 
-    public static Vector2D launcherOffset = Vector2D.cartesian(0, 0); // relative to center of robot, +X is forward/+Y left, TODO
+    // bizzare recursion bug in Panels, so make it private final for now
+    private final static Vector2D launcherOffset = Vector2D.cartesian(0, 0); // relative to center of robot, +X is forward/+Y left, TODO
+
     @Override
     public Pose getLauncherPose() {
         Pose robotPose = follower.pose();
@@ -124,7 +126,6 @@ public class Team27964Hardware extends HardwareCombined {
     );
 
 
-    // drivetrain
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
         c.frontLeftName.set("motorFL");
         c.frontRightName.set("motorFR");

@@ -1,21 +1,18 @@
 
 package org.firstinspires.ftc.teamcode.teamspecific;
 
+import android.graphics.Color;
 import android.util.Size;
-import com.pedropathing.drivetrain.Drivetrain;
 import com.pedropathing.follower.Follower;
-import com.pedropathing.localization.Localizer;
-import com.pedropathing.revhub.drivetrains.Mecanum;
-import com.pedropathing.revhub.drivetrains.MecanumConfig;
-import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
-import org.firstinspires.ftc.teamcode.pedropathing.DummyIMULocalizer;
 import org.firstinspires.ftc.teamcode.vision.Vision;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
+import org.firstinspires.ftc.vision.opencv.ColorRange;
+import org.firstinspires.ftc.vision.opencv.ColorSpace;
+import org.opencv.core.Scalar;
 
 // A combined class, since the two teams code are pretty similar
 public abstract class HardwareCombined extends Hardware {
@@ -41,6 +38,9 @@ public abstract class HardwareCombined extends Hardware {
         return vision;
     }
 
+
+    protected abstract Follower createFollower(HardwareMap hardwareMap);
+
     protected Vision createVision(HardwareMap hardwareMap) {
         ColorBlobLocatorProcessor colorBlobLocatorProcessor = createBlobProcessor();
         AprilTagProcessor aprilTagProcessor = new AprilTagProcessor.Builder()
@@ -56,52 +56,36 @@ public abstract class HardwareCombined extends Hardware {
         return new Vision(portal, colorBlobLocatorProcessor, aprilTagProcessor, CAMERA_SIZE);
     }
 
-    @Override
-    public float getLaunchRadius() {
-        return 0;
-    }
-
-    @Override
-    public float getLaunchArcLength() {
-        return 0;
-    }
-
-    // drivetrain
-    public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
-        c.frontLeftName.set("motorFL");
-        c.frontRightName.set("motorFR");
-        c.backLeftName.set("motorBL");
-        c.backRightName.set("motorBR");
-
-        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
-        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
-
-
-        c.manualBrakeMode.set(true);
-    });
-
-    protected Follower createFollower(HardwareMap hardwareMap) {
-        return new Follower(
-                createLocalizer(hardwareMap),
-                createDrivetrain(hardwareMap),
-                null
-        );
-    }
-
-    protected static Drivetrain createDrivetrain(HardwareMap hardwareMap) {
-        return new Mecanum(hardwareMap, drivetrainConfig);
-    }
-
-    protected static Localizer createLocalizer(HardwareMap hardwareMap) {
-        return new DummyIMULocalizer(
-                hardwareMap,
-                "imu",
-                new RevHubOrientationOnRobot(
-                        RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
-                        RevHubOrientationOnRobot.UsbFacingDirection.UP
+    // Note i put this here since both teams have the same ball detection camera.
+    // should probably move somewhere better
+    protected ColorBlobLocatorProcessor createBlobProcessor() {
+        ColorBlobLocatorProcessor colorBlobProcessor = new ColorBlobLocatorProcessor.Builder()
+                .setTargetColorRange(
+                        new ColorRange(
+                                ColorSpace.HSV,
+                                new Scalar(25, 100, 100),   // HSV Low
+                                new Scalar(35, 255, 255)    // HSV High
+                        )
                 )
-        );
+                .setContourMode(ColorBlobLocatorProcessor.ContourMode.EXTERNAL_ONLY)
+                .setDrawContours(true)
+                .setBoxFitColor(0)
+                .setCircleFitColor(Color.rgb(0, 255, 0))
+                .setBlurSize(5)
+                .setDilateSize(15)
+                .setErodeSize(15)
+                .setMorphOperationType(ColorBlobLocatorProcessor.MorphOperationType.CLOSING)
+                .build();
+
+        // TODO!!: Lazy application of blob filters only on request. Benchmark?
+
+        // Removes small or enormous blobs
+        colorBlobProcessor.addFilter(new ColorBlobLocatorProcessor.BlobFilter(
+                ColorBlobLocatorProcessor.BlobCriteria.BY_CONTOUR_AREA,
+                50,
+                20000
+        ));
+
+        return colorBlobProcessor;
     }
 }

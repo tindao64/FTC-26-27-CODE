@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.teamspecific;
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.drivetrain.Drivetrain;
 import com.pedropathing.follower.Follower;
-import android.util.Size;
 import com.pedropathing.localization.Localizer;
 import com.pedropathing.math.Pose;
 import com.pedropathing.revhub.drivetrains.Mecanum;
@@ -13,7 +12,6 @@ import com.pedropathing.utils.Angle;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.*;
 import com.qualcomm.robotcore.util.ElapsedTime;
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
@@ -22,14 +20,9 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 import org.firstinspires.ftc.teamcode.pedropathing.DummyIMULocalizer;
 import org.firstinspires.ftc.teamcode.pedropathing.procedures.MecanumTuner;
 import org.firstinspires.ftc.teamcode.pedropathing.procedures.Tests;
-import org.firstinspires.ftc.teamcode.vision.Vision;
-import org.firstinspires.ftc.vision.VisionPortal;
-import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-import org.firstinspires.ftc.vision.opencv.ColorBlobLocatorProcessor;
 
 import java.util.List;
 
-// removed several repeated methods
 @Configurable
 public class Team32514Hardware extends HardwareCombined {
 
@@ -171,6 +164,22 @@ public class Team32514Hardware extends HardwareCombined {
         follower.update();
     }
 
+    @Override
+    public float getLaunchRadius() {
+        return 0;
+    }
+
+    @Override
+    public float getLaunchArcLength() {
+        return 0;
+    }
+
+    @Override
+    protected Follower createFollower(HardwareMap hardwareMap) {
+        return new Follower(createLocalizer(hardwareMap), createDrivetrain(hardwareMap), null);
+    }
+
+
     public static com.qualcomm.robotcore.hardware.PIDFCoefficients flywheelPIDFCoefficients = new com.qualcomm.robotcore.hardware.PIDFCoefficients(200, 3, 5.1, 12.8);
     public static double turretServoRange = Math.toRadians(351);
     public static PwmControl.PwmRange turretServoPWMRange = new PwmControl.PwmRange(525, 2475);
@@ -190,6 +199,39 @@ public class Team32514Hardware extends HardwareCombined {
     public Pose getLauncherPose() {
         return null;
     }
+
+    // drivetrain
+    public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
+        c.frontLeftName.set("motorFL");
+        c.frontRightName.set("motorFR");
+        c.backLeftName.set("motorBL");
+        c.backRightName.set("motorBR");
+
+        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
+
+
+        c.manualBrakeMode.set(true);
+    });
+
+
+    protected static Drivetrain createDrivetrain(HardwareMap hardwareMap) {
+        return new Mecanum(hardwareMap, drivetrainConfig);
+    }
+
+    protected static Localizer createLocalizer(HardwareMap hardwareMap) {
+        return new DummyIMULocalizer(
+                hardwareMap,
+                "imu",
+                new RevHubOrientationOnRobot(
+                        RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
+                        RevHubOrientationOnRobot.UsbFacingDirection.UP
+                )
+        );
+    }
+
 
     private static final List<Procedure> tuners = List.of(
             new MecanumTuner(),

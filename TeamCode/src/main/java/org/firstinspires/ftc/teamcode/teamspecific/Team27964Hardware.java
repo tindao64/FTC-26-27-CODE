@@ -72,9 +72,9 @@ public class Team27964Hardware extends HardwareCombined {
     @Override
     protected void doUpdate() {
         if (fireTimer.seconds() > fireTimeSec) {
-            transferMotor.setPower(1.0);
-        } else {
             transferMotor.setPower(0.0);
+        } else {
+            transferMotor.setPower(1.0);
         }
 
         follower.update();

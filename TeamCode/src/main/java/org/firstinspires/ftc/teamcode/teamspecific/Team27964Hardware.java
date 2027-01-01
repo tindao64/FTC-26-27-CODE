@@ -1,25 +1,33 @@
 package org.firstinspires.ftc.teamcode.teamspecific;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.pedropathing.algorithm.Algorithm;
+import com.pedropathing.algorithm.Foresight;
+import com.pedropathing.algorithm.ForesightConfig;
+import com.pedropathing.controllers.Controller;
 import com.pedropathing.drivetrain.Drivetrain;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.localization.Localizer;
+import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
+import com.pedropathing.revhub.localizers.Encoder;
+import com.pedropathing.revhub.localizers.RevHubIMU;
+import com.pedropathing.revhub.localizers.TwoWheelConfig;
+import com.pedropathing.revhub.localizers.TwoWheelLocalizer;
 import com.pedropathing.tuning.autotune.Procedure;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
-import com.qualcomm.robotcore.hardware.*;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
-import org.firstinspires.ftc.robotcore.external.navigation.Position;
-import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
-import org.firstinspires.ftc.teamcode.pedropathing.DummyIMULocalizer;
+import org.firstinspires.ftc.robotcore.external.navigation.*;
+import org.firstinspires.ftc.teamcode.pedropathing.procedures.ForesightTuner;
 import org.firstinspires.ftc.teamcode.pedropathing.procedures.MecanumTuner;
 import org.firstinspires.ftc.teamcode.pedropathing.procedures.Tests;
+import org.firstinspires.ftc.teamcode.pedropathing.procedures.TwoWheelTuner;
 
 import java.util.List;
 
@@ -100,9 +108,8 @@ public class Team27964Hardware extends HardwareCombined {
 
     @Override
     protected Follower createFollower(HardwareMap hardwareMap) {
-        return new Follower(createLocalizer(hardwareMap), createDrivetrain(hardwareMap), null);
+        return new Follower(createLocalizer(hardwareMap), createDrivetrain(hardwareMap), createDriveAlgorithm());
     }
-
 
 
     // bizzare recursion bug in Panels, so make it private final for now
@@ -116,12 +123,20 @@ public class Team27964Hardware extends HardwareCombined {
 
         return robotPose.plus(rotatedLauncherOffset.toPose());
     }
+
     private static final List<Procedure> tuners = List.of(
             new MecanumTuner(),
+            new TwoWheelTuner(
+                    Team27964Hardware::createDrivetrain
+            ),
+            new ForesightTuner(
+                    Team27964Hardware::createLocalizer,
+                    Team27964Hardware::createDrivetrain
+            ),
             new Tests(
                     Team27964Hardware::createDrivetrain,
                     Team27964Hardware::createLocalizer,
-                    null
+                    Team27964Hardware::createDriveAlgorithm
             )
     );
 
@@ -132,30 +147,60 @@ public class Team27964Hardware extends HardwareCombined {
         c.backLeftName.set("motorBL");
         c.backRightName.set("motorBR");
 
-        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
-        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.backRightDirection.set(DcMotorSimple.Direction.REVERSE);
 
 
         c.manualBrakeMode.set(true);
     });
 
 
+    public static TwoWheelConfig localizerConfig = new TwoWheelConfig(c -> {
+        c.xPodName.set("motorBL");
+        c.yPodName.set("motorFL");
+        c.imuName.set("imu");
+        c.xPodOffset.set(-6.17643);
+        c.yPodOffset.set(1.8);
+        c.forwardTicksToInches.set(0.00112711963);
+        c.strafeTicksToInches.set(0.00112711963);
+        c.xPodDirection.set(Encoder.REVERSE);
+        c.yPodDirection.set(Encoder.FORWARD);
+        c.imu.set(new RevHubIMU(new RevHubOrientationOnRobot(
+                RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP
+        )));
+    });
 
-    protected static Drivetrain createDrivetrain(HardwareMap hardwareMap) {
+    public static ForesightConfig foresightConfig = new ForesightConfig(c -> {
+        c.headingFeedback.set(Controller.proportional(1.2));
+        c.forwardTranslational.set(Controller.proportional(0.08));
+        c.strafeTranslational.set(Controller.proportional(0.06));
+        c.coast.set(Controller.proportionalFeedforward(0.1));
+        c.brake.set(Controller.proportionalFeedforward(0.0));
+
+        c.linearBrakeCoefficients.set(Matrix.diag(0.25, 0.25));
+        c.quadraticBrakeCoefficients.set(Matrix.diag(0.0002, 0.0002));
+        c.headingBrakeCoefficients.set(Vector2D.cartesian(0.01, 0.001));
+
+        c.maxAchievableForwardVelocity.set(45.0);
+        c.maxAchievableStrafeVelocity.set(30.0);
+
+        c.naturalForwardDeceleration.set(30.0);
+        c.naturalStrafeDeceleration.set(20.0);
+    });
+
+    private static Drivetrain createDrivetrain(HardwareMap hardwareMap) {
         return new Mecanum(hardwareMap, drivetrainConfig);
     }
 
-    protected static Localizer createLocalizer(HardwareMap hardwareMap) {
-        return new DummyIMULocalizer(
-                hardwareMap,
-                "imu",
-                new RevHubOrientationOnRobot(
-                        RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
-                        RevHubOrientationOnRobot.UsbFacingDirection.UP
-                )
-        );
+    private static Localizer createLocalizer(HardwareMap hardwareMap) {
+        return new TwoWheelLocalizer(hardwareMap, localizerConfig);
+    }
+
+    private static Algorithm createDriveAlgorithm() {
+        return new Foresight(foresightConfig);
     }
 
 

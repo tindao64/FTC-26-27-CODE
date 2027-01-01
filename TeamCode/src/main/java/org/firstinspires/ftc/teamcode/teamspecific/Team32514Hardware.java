@@ -116,7 +116,7 @@ public class Team32514Hardware extends HardwareCombined {
     }
 
     // in robot-relative radians, with zero radians meaning forward, and positive = counterclockwise
-    private double readTurretAngle() {
+    public double readTurretAngle() {
         // TODO read ADC pin
 
         // [0, 1)

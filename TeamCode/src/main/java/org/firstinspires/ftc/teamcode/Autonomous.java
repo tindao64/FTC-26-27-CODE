@@ -35,17 +35,22 @@ public class Autonomous extends LinearOpMode {
 
 
         //Go to garden and get balls
-        follower.setHeading(270f * (Math.PI / 180f)); //Towards hive in bottom left (assuming clockwise & up is north & is radians)
+        //Comments explaining assume red alliance
+        follower.setHeading((GameState.INSTANCE.teamColor == GameState.TeamColor.RED ? 270f : 90f) * (Math.PI / 180f)); //Towards hive in bottom left (assuming clockwise & up is north & is radians)
         //Field is 12 * 12 ft -> 144 * 144" -> bottom left is -72,-72, garden contains 4 pollen, pollen has 2.8" diameter, 4*2.8=11.2"
         //Move just to the right of the bottom left garden
         float robotX = /*TODO replace with positive x offset from bottom left corner of robot to center(assuming robot is facing left)*/0f; //Might want to have these in hardware
         float robotY = /*TODO replace with 1/2 the width of the robot*/0f;
 
-        goTo(Vector2D.cartesian(-72f/*1/2 the field*/ + 11.2f/*balls*/ + 1f/*just buffer*/ + robotX,-72/*1/2 the field*/ + robotY));
+        Vector2D beforeRedGarden = Vector2D.cartesian(-72f/*1/2 the field*/ + 11.2f/*balls*/ + 1f/*just buffer*/ + robotX,-72/*1/2 the field*/ + robotY);
+        Vector2D beforeBlueGarden = Vector2D.cartesian(72f/*1/2 the field*/ - 11.2f/*balls*/ - 1f/*just buffer*/ - robotX,-72/*1/2 the field*/ + robotY);
+        goTo(GameState.INSTANCE.teamColor == GameState.TeamColor.RED ? beforeRedGarden : beforeBlueGarden);
 
         hardware.setIntake(1f);
 
-        goTo(Vector2D.cartesian(-72f/*1/2 the field*/ + robotX,-72/*1/2 the field*/ + robotY));
+        Vector2D redGarden = Vector2D.cartesian(-72f/*1/2 the field*/ + robotX,-72/*1/2 the field*/ + robotY);
+        Vector2D blueGarden = Vector2D.cartesian(72f/*1/2 the field*/ - robotX,-72/*1/2 the field*/ + robotY);
+        goTo(GameState.INSTANCE.teamColor == GameState.TeamColor.RED ? redGarden : blueGarden);
 
         hardware.setIntake(0f);
 

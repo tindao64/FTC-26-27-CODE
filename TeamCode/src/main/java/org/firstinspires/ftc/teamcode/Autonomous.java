@@ -23,7 +23,7 @@ public class Autonomous extends LinearOpMode {
     final float aimingAnglePrecision = 0.1f; //Radians away from target angle to consider good enough to fire
     final float fireTime = 1.5f;
     @Override
-    public void runOpMode() {
+    public void runOpMode() { //General flow is aim&shoot -> get balls from garden -> aim&shoot -> park
 
         //Initialize
         hardware = HardwareManager.INSTANCE.createHardware(hardwareMap);
@@ -36,7 +36,7 @@ public class Autonomous extends LinearOpMode {
 
         //Go to garden and get balls
         //Comments explaining assume red alliance
-        follower.setHeading((GameState.INSTANCE.teamColor == GameState.TeamColor.RED ? 270f : 90f) * (Math.PI / 180f)); //Towards hive in bottom left (assuming clockwise & up is north & is radians)
+        follower.setHeading((GameState.INSTANCE.teamColor == GameState.TeamColor.RED ? 270f : 90f) * (Math.PI / 180f)); //Towards hive in bottom left (assuming clockwise & 0 is north & is radians)
         //Field is 12 * 12 ft -> 144 * 144" -> bottom left is -72,-72, garden contains 4 pollen, pollen has 2.8" diameter, 4*2.8=11.2"
         //Move just to the right of the bottom left garden
         float robotX = /*TODO replace with positive x offset from bottom left corner of robot to center(assuming robot is facing left)*/0f; //Might want to have these in hardware
@@ -56,6 +56,12 @@ public class Autonomous extends LinearOpMode {
 
         aim(Float.MAX_VALUE);
         fire();
+
+        //Park
+        Vector2D redParking = Vector2D.cartesian(-72f + robotX,36f);
+        Vector2D blueParking = Vector2D.cartesian(72f - robotX,-36f);
+        follower.setHeading(0f); //(assuming clockwise & 0 is north)
+        goTo(GameState.INSTANCE.teamColor == GameState.TeamColor.RED ? redParking : blueParking);
     }
     private void goTo(Vector2D vec)
     {
